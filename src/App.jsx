@@ -18,64 +18,65 @@ import AuthProvider from "./context/AuthProvider";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import GuestRoute from "./components/auth/GuestRoute";
 
-// Static page imports
-
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 
-// Lazy-loaded pages
-
-const Destinations = lazy(() =>
-  import("./pages/Destinations")
+const Destinations = lazy(
+  () => import("./pages/Destinations")
 );
 
-const DestinationDetails = lazy(() =>
-  import("./pages/DestinationDetails")
+const DestinationDetails = lazy(
+  () => import("./pages/DestinationDetails")
 );
 
-const Experiences = lazy(() =>
-  import("./pages/Experiences")
+const Experiences = lazy(
+  () => import("./pages/Experiences")
 );
 
-const TourPackages = lazy(() =>
-  import("./pages/TourPackages")
+const TourPackages = lazy(
+  () => import("./pages/TourPackages")
 );
 
-const TourPackageDetails = lazy(() =>
-  import("./pages/TourPackageDetails")
+const TourPackageDetails = lazy(
+  () => import("./pages/TourPackageDetails")
 );
 
-const TripPlanner = lazy(() =>
-  import("./pages/TripPlanner")
+const TripPlanner = lazy(
+  () => import("./pages/TripPlanner")
 );
 
-const TravelGuide = lazy(() =>
-  import("./pages/TravelGuide")
+const TravelGuide = lazy(
+  () => import("./pages/TravelGuide")
 );
 
-const About = lazy(() =>
-  import("./pages/About")
+const About = lazy(
+  () => import("./pages/About")
 );
 
-const Contact = lazy(() =>
-  import("./pages/Contact")
+const Contact = lazy(
+  () => import("./pages/Contact")
 );
 
-const Login = lazy(() =>
-  import("./pages/Login")
+const Login = lazy(
+  () => import("./pages/Login")
 );
 
-const Register = lazy(() =>
-  import("./pages/Register")
+const Register = lazy(
+  () => import("./pages/Register")
 );
 
-const Dashboard = lazy(() =>
-  import("./pages/Dashboard")
+const Dashboard = lazy(
+  () => import("./pages/Dashboard")
 );
+
+const DatabaseTest = import.meta.env.DEV
+  ? lazy(() => import("./pages/DatabaseTest"))
+  : null;
 
 function App() {
   return (
     <BrowserRouter>
+
       <AuthProvider>
 
         <ScrollToTop />
@@ -85,8 +86,6 @@ function App() {
         <Suspense fallback={<PageLoader />}>
 
           <Routes>
-
-            {/* Main Website Layout */}
 
             <Route element={<MainLayout />}>
 
@@ -140,8 +139,6 @@ function App() {
                 element={<Contact />}
               />
 
-              {/* Protected Dashboard */}
-
               <Route element={<ProtectedRoute />}>
 
                 <Route
@@ -152,8 +149,6 @@ function App() {
               </Route>
 
             </Route>
-
-            {/* Guest Authentication Pages */}
 
             <Route element={<GuestRoute />}>
 
@@ -169,7 +164,14 @@ function App() {
 
             </Route>
 
-            {/* 404 Error Page */}
+            {/* Development-only database test */}
+
+            {import.meta.env.DEV && DatabaseTest && (
+              <Route
+                path="/database-test"
+                element={<DatabaseTest />}
+              />
+            )}
 
             <Route
               path="*"
@@ -181,6 +183,7 @@ function App() {
         </Suspense>
 
       </AuthProvider>
+
     </BrowserRouter>
   );
 }
