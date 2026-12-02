@@ -2,23 +2,53 @@
 import {
   Navigate,
   Outlet,
-} from 'react-router-dom'
+  useLocation,
+} from "react-router-dom";
 
-import useAuth from '../../hooks/useAuth'
+import useAuth from "../../hooks/useAuth";
+
+import DataLoader from "../ui/DataLoader";
 
 function GuestRoute() {
-  const { isAuthenticated } = useAuth()
+  const {
+    isAuthenticated,
+    isAdmin,
+    loading,
+  } = useAuth();
 
-  if (isAuthenticated) {
+  const location = useLocation();
+
+  if (loading) {
     return (
-      <Navigate
-        to="/dashboard"
-        replace
-      />
-    )
+      <DataLoader message="Checking your session..." />
+    );
   }
 
-  return <Outlet />
+  if (isAuthenticated) {
+    const from = location.state?.from;
+
+    const allowedReturnPaths = [
+      "/dashboard",
+      "/trip-planner",
+    ];
+
+    const destination = isAdmin
+      ? "/admin"
+      : allowedReturnPaths.includes(
+          from?.pathname
+        )
+        ? `${from.pathname}${from.search || ""}`
+        : "/dashboard";
+
+    return (
+      <Navigate
+        to={destination}
+        replace
+      />
+    );
+  }
+
+  return <Outlet />;
 }
 
-export default GuestRoute
+export default GuestRoute;

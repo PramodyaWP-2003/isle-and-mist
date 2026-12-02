@@ -8,7 +8,6 @@ import {
 } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
-
 import ScrollToTop from "./components/ScrollToTop";
 import PageSEO from "./components/PageSEO";
 import PageLoader from "./components/PageLoader";
@@ -17,6 +16,7 @@ import AuthProvider from "./context/AuthProvider";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import GuestRoute from "./components/auth/GuestRoute";
+import AdminRoute from "./components/auth/AdminRoute";
 
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
@@ -69,6 +69,10 @@ const Dashboard = lazy(
   () => import("./pages/Dashboard")
 );
 
+const AdminDashboard = lazy(
+  () => import("./pages/AdminDashboard")
+);
+
 const DatabaseTest = import.meta.env.DEV
   ? lazy(() => import("./pages/DatabaseTest"))
   : null;
@@ -76,23 +80,16 @@ const DatabaseTest = import.meta.env.DEV
 function App() {
   return (
     <BrowserRouter>
-
       <AuthProvider>
-
         <ScrollToTop />
-
         <PageSEO />
 
         <Suspense fallback={<PageLoader />}>
-
           <Routes>
 
             <Route element={<MainLayout />}>
 
-              <Route
-                path="/"
-                element={<Home />}
-              />
+              <Route path="/" element={<Home />} />
 
               <Route
                 path="/destinations"
@@ -140,18 +137,15 @@ function App() {
               />
 
               <Route element={<ProtectedRoute />}>
-
                 <Route
                   path="/dashboard"
                   element={<Dashboard />}
                 />
-
               </Route>
 
             </Route>
 
             <Route element={<GuestRoute />}>
-
               <Route
                 path="/login"
                 element={<Login />}
@@ -161,10 +155,14 @@ function App() {
                 path="/register"
                 element={<Register />}
               />
-
             </Route>
 
-            {/* Development-only database test */}
+            <Route element={<AdminRoute />}>
+              <Route
+                path="/admin"
+                element={<AdminDashboard />}
+              />
+            </Route>
 
             {import.meta.env.DEV && DatabaseTest && (
               <Route
@@ -173,17 +171,11 @@ function App() {
               />
             )}
 
-            <Route
-              path="*"
-              element={<NotFound />}
-            />
+            <Route path="*" element={<NotFound />} />
 
           </Routes>
-
         </Suspense>
-
       </AuthProvider>
-
     </BrowserRouter>
   );
 }
