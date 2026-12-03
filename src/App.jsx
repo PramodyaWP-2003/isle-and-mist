@@ -79,6 +79,20 @@ const AdminPlaceholder = lazy(
   () => import("./pages/admin/AdminPlaceholder")
 );
 
+// Destination Management Pages
+
+const AdminDestinations = lazy(
+  () => import("./pages/admin/AdminDestinations")
+);
+
+const AdminDestinationCreate = lazy(
+  () => import("./pages/admin/AdminDestinationCreate")
+);
+
+const AdminDestinationEdit = lazy(
+  () => import("./pages/admin/AdminDestinationEdit")
+);
+
 const DatabaseTest = import.meta.env.DEV
   ? lazy(() => import("./pages/DatabaseTest"))
   : null;
@@ -180,7 +194,7 @@ function App() {
 
             </Route>
 
-            {/* Protected Administrator Routes */}
+            {/* Administrator Routes */}
 
             <Route element={<AdminRoute />}>
 
@@ -194,16 +208,24 @@ function App() {
                   element={<AdminDashboard />}
                 />
 
+                {/* Destination Management */}
+
                 <Route
                   path="destinations"
-                  element={
-                    <AdminPlaceholder
-                      title="Destination Management"
-                      description="Create, edit, publish and manage travel destinations."
-                      step="Step 24"
-                    />
-                  }
+                  element={<AdminDestinations />}
                 />
+
+                <Route
+                  path="destinations/new"
+                  element={<AdminDestinationCreate />}
+                />
+
+                <Route
+                  path="destinations/:id/edit"
+                  element={<AdminDestinationEdit />}
+                />
+
+                {/* Future Management Pages */}
 
                 <Route
                   path="experiences"
@@ -290,7 +312,7 @@ function App() {
                 />
               )}
 
-            {/* Public 404 Page */}
+            {/* Public 404 */}
 
             <Route
               path="*"
