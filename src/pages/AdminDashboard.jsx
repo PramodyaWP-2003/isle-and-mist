@@ -1,165 +1,109 @@
 
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 
 import {
-  ShieldCheck,
   Database,
-  Users,
-  MapPin,
-  LogOut,
-  ArrowLeft,
+  Clock,
 } from "lucide-react";
 
-import useAuth from "../hooks/useAuth";
+import AdminWelcome from "../components/admin/AdminWelcome";
+import AdminStats from "../components/admin/AdminStats";
+import AdminDestinationChart from "../components/admin/AdminDestinationChart";
+import AdminRecentDestinations from "../components/admin/AdminRecentDestinations";
+import AdminQuickActions from "../components/admin/AdminQuickActions";
+
+import DataLoader from "../components/ui/DataLoader";
+import DataError from "../components/ui/DataError";
+
+import useAdminStats from "../hooks/useAdminStats";
 
 function AdminDashboard() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function handleLogout() {
-    try {
-      setLoading(true);
-      await logout();
-      navigate("/login", { replace: true });
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const {
+    data,
+    loading,
+    error,
+    refresh,
+  } = useAdminStats();
 
   return (
-    <main className="min-h-screen bg-cream py-12">
-      <div className="section-container">
+    <div className="space-y-6">
 
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <Link
-            to="/"
-            className="flex items-center gap-2 text-primary"
-          >
-            <ArrowLeft size={18} />
-            Back to Website
-          </Link>
+      <AdminWelcome
+        onRefresh={refresh}
+        loading={loading}
+      />
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleLogout}
-            className="flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-white disabled:opacity-60"
-          >
-            <LogOut size={18} />
-            {loading ? "Signing Out..." : "Logout"}
-          </button>
-        </div>
+      {loading ? (
+        <DataLoader
+          message="Loading administrator dashboard..."
+        />
+      ) : error ? (
+        <DataError
+          message={error}
+          onRetry={refresh}
+        />
+      ) : data ? (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="space-y-6"
+        >
 
-        {error && (
-          <p
-            role="alert"
-            className="mb-5 rounded-xl bg-red-50 p-4 text-red-700"
-          >
-            {error}
-          </p>
-        )}
+          {/* Database Information */}
 
-        <div className="rounded-3xl bg-primary p-8 text-white">
-          <ShieldCheck
-            size={48}
-            className="mb-5 text-accent"
+          <div className="flex flex-wrap items-center justify-between gap-3">
+
+            <div className="flex items-center gap-2 text-xs font-medium text-green-700">
+
+              <Database size={16} />
+
+              <span className="h-2 w-2 rounded-full bg-green-500" />
+
+              Supabase data loaded
+
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-muted">
+
+              <Clock size={15} />
+
+              Last updated:{" "}
+
+              {new Date(
+                data.updatedAt
+              ).toLocaleTimeString()}
+
+            </div>
+
+          </div>
+
+          {/* Statistics */}
+
+          <AdminStats stats={data.stats} />
+
+          {/* Chart and Quick Actions */}
+
+          <div className="grid gap-6 xl:grid-cols-2">
+
+            <AdminDestinationChart
+              stats={data.stats}
+            />
+
+            <AdminQuickActions />
+
+          </div>
+
+          {/* Recent Destinations */}
+
+          <AdminRecentDestinations
+            destinations={data.recentDestinations}
           />
 
-          <p className="mb-2 text-sm text-accent">
-            ISLE & MIST ADMINISTRATION
-          </p>
+        </motion.div>
+      ) : null}
 
-          <h1 className="font-heading text-4xl">
-            Welcome, {user?.name}
-          </h1>
-
-          <p className="mt-4 text-white/80">
-            Administrator access verified successfully.
-          </p>
-        </div>
-
-        <div className="my-8 rounded-xl bg-green-100 p-5 text-green-800">
-          Administrator page loaded successfully.
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            {
-              title: "Destinations",
-              description: "Manage destination information.",
-              icon: MapPin,
-            },
-            {
-              title: "Database",
-              description: "Manage platform information.",
-              icon: Database,
-            },
-            {
-              title: "User Management",
-              description: "Manage registered travelers.",
-              icon: Users,
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <div
-                key={item.title}
-                className="rounded-2xl bg-white p-6 shadow-sm"
-              >
-                <Icon
-                  size={30}
-                  className="mb-4 text-primary"
-                />
-
-                <h2 className="font-heading text-xl text-primary">
-                  {item.title}
-                </h2>
-
-                <p className="mt-2 text-sm text-muted">
-                  {item.description}
-                </p>
-
-                <p className="mt-4 text-xs text-muted">
-                  Management features coming soon.
-                </p>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-8 rounded-2xl bg-white p-6">
-          <h2 className="mb-5 font-heading text-2xl text-primary">
-            Account Information
-          </h2>
-
-          <div className="space-y-3 text-sm">
-            <p>
-              <strong>Name:</strong> {user?.name}
-            </p>
-
-            <p>
-              <strong>Email:</strong> {user?.email}
-            </p>
-
-            <p>
-              <strong>Role:</strong> {user?.role}
-            </p>
-
-            <p className="break-all">
-              <strong>User ID:</strong> {user?.id}
-            </p>
-          </div>
-        </div>
-
-      </div>
-    </main>
+    </div>
   );
 }
 

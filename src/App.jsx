@@ -8,6 +8,8 @@ import {
 } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
+import AdminLayout from "./layouts/AdminLayout";
+
 import ScrollToTop from "./components/ScrollToTop";
 import PageSEO from "./components/PageSEO";
 import PageLoader from "./components/PageLoader";
@@ -73,6 +75,10 @@ const AdminDashboard = lazy(
   () => import("./pages/AdminDashboard")
 );
 
+const AdminPlaceholder = lazy(
+  () => import("./pages/admin/AdminPlaceholder")
+);
+
 const DatabaseTest = import.meta.env.DEV
   ? lazy(() => import("./pages/DatabaseTest"))
   : null;
@@ -80,16 +86,25 @@ const DatabaseTest = import.meta.env.DEV
 function App() {
   return (
     <BrowserRouter>
+
       <AuthProvider>
+
         <ScrollToTop />
+
         <PageSEO />
 
         <Suspense fallback={<PageLoader />}>
+
           <Routes>
+
+            {/* Public Website */}
 
             <Route element={<MainLayout />}>
 
-              <Route path="/" element={<Home />} />
+              <Route
+                path="/"
+                element={<Home />}
+              />
 
               <Route
                 path="/destinations"
@@ -136,16 +151,23 @@ function App() {
                 element={<Contact />}
               />
 
+              {/* Traveler Dashboard */}
+
               <Route element={<ProtectedRoute />}>
+
                 <Route
                   path="/dashboard"
                   element={<Dashboard />}
                 />
+
               </Route>
 
             </Route>
 
+            {/* Guest Authentication Routes */}
+
             <Route element={<GuestRoute />}>
+
               <Route
                 path="/login"
                 element={<Login />}
@@ -155,27 +177,132 @@ function App() {
                 path="/register"
                 element={<Register />}
               />
+
             </Route>
+
+            {/* Protected Administrator Routes */}
 
             <Route element={<AdminRoute />}>
+
               <Route
                 path="/admin"
-                element={<AdminDashboard />}
-              />
+                element={<AdminLayout />}
+              >
+
+                <Route
+                  index
+                  element={<AdminDashboard />}
+                />
+
+                <Route
+                  path="destinations"
+                  element={
+                    <AdminPlaceholder
+                      title="Destination Management"
+                      description="Create, edit, publish and manage travel destinations."
+                      step="Step 24"
+                    />
+                  }
+                />
+
+                <Route
+                  path="experiences"
+                  element={
+                    <AdminPlaceholder
+                      title="Experience Management"
+                      description="Manage travel experiences and activities."
+                      step="Step 27"
+                    />
+                  }
+                />
+
+                <Route
+                  path="tour-packages"
+                  element={
+                    <AdminPlaceholder
+                      title="Tour Package Management"
+                      description="Manage available travel packages and itineraries."
+                      step="Step 28"
+                    />
+                  }
+                />
+
+                <Route
+                  path="users"
+                  element={
+                    <AdminPlaceholder
+                      title="Traveler Management"
+                      description="Manage registered traveler accounts."
+                      step="Step 29"
+                    />
+                  }
+                />
+
+                <Route
+                  path="trips"
+                  element={
+                    <AdminPlaceholder
+                      title="Saved Trip Management"
+                      description="Manage traveler itineraries and saved trips."
+                      step="Step 29"
+                    />
+                  }
+                />
+
+                <Route
+                  path="inquiries"
+                  element={
+                    <AdminPlaceholder
+                      title="Contact Inquiries"
+                      description="Manage messages submitted through the contact form."
+                      step="Step 30"
+                    />
+                  }
+                />
+
+                <Route
+                  path="settings"
+                  element={
+                    <AdminPlaceholder
+                      title="Platform Settings"
+                      description="Review administration and platform security settings."
+                      step="Step 31"
+                    />
+                  }
+                />
+
+                <Route
+                  path="*"
+                  element={<NotFound />}
+                />
+
+              </Route>
+
             </Route>
 
-            {import.meta.env.DEV && DatabaseTest && (
-              <Route
-                path="/database-test"
-                element={<DatabaseTest />}
-              />
-            )}
+            {/* Development Database Test */}
 
-            <Route path="*" element={<NotFound />} />
+            {import.meta.env.DEV &&
+              DatabaseTest && (
+                <Route
+                  path="/database-test"
+                  element={<DatabaseTest />}
+                />
+              )}
+
+            {/* Public 404 Page */}
+
+            <Route
+              path="*"
+              element={<NotFound />}
+            />
 
           </Routes>
+
         </Suspense>
+
       </AuthProvider>
+
     </BrowserRouter>
   );
 }

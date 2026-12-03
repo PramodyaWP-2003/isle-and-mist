@@ -28,9 +28,27 @@ function setMeta(attribute, name, content) {
 function getPageMetadata(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/'
 
+  // Administrator page SEO
+
+  if (
+    path === '/admin' ||
+    path.startsWith('/admin/')
+  ) {
+    return {
+      title: 'Administration',
+      description:
+        'Isle & Mist secure administration portal.',
+      noIndex: true,
+    }
+  }
+
+  // Standard public page SEO
+
   if (seoData[path]) {
     return seoData[path]
   }
+
+  // Destination details SEO
 
   const destinationMatch = path.match(
     /^\/destinations\/([^/]+)$/
@@ -49,6 +67,8 @@ function getPageMetadata(pathname) {
     }
   }
 
+  // Tour package details SEO
+
   const packageMatch = path.match(
     /^\/tour-packages\/([^/]+)$/
   )
@@ -65,6 +85,8 @@ function getPageMetadata(pathname) {
       }
     }
   }
+
+  // Page not found SEO
 
   return {
     title: 'Page Not Found',
