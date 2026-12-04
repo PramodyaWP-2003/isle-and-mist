@@ -162,7 +162,12 @@ function AdminDestinations() {
     setMessage("");
 
     try {
-      await deleteDestination(deleteTarget.id);
+      const deleted =
+        await deleteDestination(deleteTarget.id);
+
+      if (deleted.warning) {
+        setActionError(deleted.warning);
+      }
 
       setMessage(
         `${deleteTarget.name} was deleted successfully.`

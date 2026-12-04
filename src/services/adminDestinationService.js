@@ -1,15 +1,22 @@
 
 import { supabase } from "../lib/supabaseClient";
 
+import {
+  cleanupDestinationStorage,
+} from "./destinationMediaService";
+
 async function verifyAdminAccess() {
-  const { data, error } = await supabase.rpc("is_admin");
+  const { data, error } =
+    await supabase.rpc("is_admin");
 
   if (error) {
     throw new Error(error.message);
   }
 
   if (data !== true) {
-    throw new Error("Administrator access is required.");
+    throw new Error(
+      "Administrator access is required."
+    );
   }
 }
 
@@ -45,13 +52,15 @@ function prepareDestination(values) {
     category: values.category,
     description: values.description,
     overview: values.overview,
-    cover_image_url: values.cover_image_url || null,
+    cover_image_url:
+      values.cover_image_url || null,
     rating: values.rating,
     experiences: values.experiences,
     best_time: values.best_time || null,
     suggested_stay: values.suggested_stay || null,
     climate: values.climate || null,
-    destination_type: values.destination_type || null,
+    destination_type:
+      values.destination_type || null,
     transport: values.transport || null,
     budget: values.budget || null,
     perfect_for: values.perfect_for,
@@ -60,12 +69,11 @@ function prepareDestination(values) {
   };
 }
 
-// READ: Get all destinations
-
 export async function getAdminDestinations() {
   await verifyAdminAccess();
 
   const allDestinations = [];
+
   const pageSize = 100;
 
   let offset = 0;
@@ -97,8 +105,6 @@ export async function getAdminDestinations() {
   );
 }
 
-// READ: Get one destination
-
 export async function getAdminDestinationById(id) {
   await verifyAdminAccess();
 
@@ -116,8 +122,6 @@ export async function getAdminDestinationById(id) {
 
   return data;
 }
-
-// CREATE: Add destination
 
 export async function createDestination(values) {
   await verifyAdminAccess();
@@ -145,15 +149,46 @@ export async function createDestination(values) {
   return data;
 }
 
-// UPDATE: Edit destination
+export async function updateDestination(
+  id,
+  values
+) {
+  const existing =
+    await getAdminDestinationById(id);
 
-export async function updateDestination(id, values) {
-  await verifyAdminAccess();
+  const payload = prepareDestination(values);
 
-  const { data, error } = await supabase
+  if (existing.cover_image_storage_path) {
+    if (
+      payload.cover_image_url !==
+      existing.cover_image_url
+    ) {
+      throw new Error(
+        "This cover image is managed by Supabase Storage. Use Media Management to replace or remove it."
+      );
+    }
+  }
+
+  // Do not overwrite a managed cover during
+  // an ordinary destination information update.
+
+  if (existing.cover_image_storage_path) {
+    delete payload.cover_image_url;
+  }
+
+  let query = supabase
     .from("destinations")
-    .update(prepareDestination(values))
-    .eq("id", id)
+    .update(payload)
+    .eq("id", id);
+
+  if (!existing.cover_image_storage_path) {
+    query = query.is(
+      "cover_image_storage_path",
+      null
+    );
+  }
+
+  const { data, error } = await query
     .select()
     .single();
 
@@ -162,13 +197,16 @@ export async function updateDestination(id, values) {
   return data;
 }
 
-// UPDATE: Change publication status
-
-export async function updateDestinationStatus(id, status) {
+export async function updateDestinationStatus(
+  id,
+  status
+) {
   await verifyAdminAccess();
 
   if (!["draft", "published"].includes(status)) {
-    throw new Error("Invalid publication status.");
+    throw new Error(
+      "Invalid publication status."
+    );
   }
 
   const { data, error } = await supabase
@@ -182,8 +220,6 @@ export async function updateDestinationStatus(id, status) {
 
   return data;
 }
-
-// UPDATE: Change featured status
 
 export async function updateDestinationFeatured(
   id,
@@ -207,8 +243,6 @@ export async function updateDestinationFeatured(
   return data;
 }
 
-// DELETE: Remove destination
-
 export async function deleteDestination(id) {
   await verifyAdminAccess();
 
@@ -221,5 +255,23 @@ export async function deleteDestination(id) {
 
   handleDatabaseError(error);
 
-  return data;
+  // The database record has been deleted.
+  // Now attempt to clean up unused image files.
+
+  let warning;
+
+  try {
+    const cleanup =
+      await cleanupDestinationStorage(id);
+
+    warning = cleanup.warning;
+  } catch (error) {
+    warning =
+      `Storage cleanup requires attention: ${error.message}`;
+  }
+
+  return {
+    ...data,
+    warning,
+  };
 }

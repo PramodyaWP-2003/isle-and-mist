@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  Images,
 } from "lucide-react";
 
 function DestinationManagementTable({
@@ -69,46 +70,36 @@ function DestinationManagementTable({
         </h3>
 
         <p className="mt-2 text-sm text-muted">
-          Manage your destination records and publication status.
+          Manage destination information, photographs and publication status.
         </p>
 
       </div>
 
       <div className="overflow-x-auto">
 
-        <table className="w-full min-w-[1000px] text-left text-sm">
+        <table className="w-full min-w-[1100px] text-left text-sm">
 
           <thead className="bg-cream/60">
 
             <tr className="text-xs uppercase tracking-wide text-muted">
 
-              <th scope="col" className="px-5 py-4">
-                Destination
-              </th>
-
-              <th scope="col" className="px-4 py-4">
-                Category
-              </th>
-
-              <th scope="col" className="px-4 py-4">
-                Rating
-              </th>
-
-              <th scope="col" className="px-4 py-4">
-                Status
-              </th>
-
-              <th scope="col" className="px-4 py-4">
-                Featured
-              </th>
-
-              <th scope="col" className="px-4 py-4">
-                Updated
-              </th>
-
-              <th scope="col" className="px-4 py-4">
-                Actions
-              </th>
+              {[
+                "Destination",
+                "Category",
+                "Rating",
+                "Status",
+                "Featured",
+                "Updated",
+                "Actions",
+              ].map((heading) => (
+                <th
+                  key={heading}
+                  scope="col"
+                  className="px-4 py-4"
+                >
+                  {heading}
+                </th>
+              ))}
 
             </tr>
 
@@ -139,6 +130,7 @@ function DestinationManagementTable({
 
                         {destination.cover_image_url && (
                           <img
+                            key={destination.cover_image_url}
                             src={destination.cover_image_url}
                             alt=""
                             loading="lazy"
@@ -228,11 +220,7 @@ function DestinationManagementTable({
                       }
                       aria-label={`Change featured status for ${destination.name}`}
                       aria-pressed={destination.featured}
-                      title={
-                        destination.featured
-                          ? "Remove featured status"
-                          : "Mark as featured"
-                      }
+                      title="Change featured status"
                       className="rounded-lg p-2 hover:bg-cream disabled:opacity-50"
                     >
 
@@ -289,11 +277,20 @@ function DestinationManagementTable({
 
                       <Link
                         to={`/admin/destinations/${destination.id}/edit`}
-                        title="View or edit destination"
+                        title="Edit destination"
                         aria-label={`Edit ${destination.name}`}
                         className="rounded-lg bg-blue-50 p-2 text-blue-600 hover:bg-blue-100"
                       >
                         <Pencil size={17} />
+                      </Link>
+
+                      <Link
+                        to={`/admin/destinations/${destination.id}/media`}
+                        title="Manage destination images"
+                        aria-label={`Manage ${destination.name} images`}
+                        className="rounded-lg bg-purple-50 p-2 text-purple-600 hover:bg-purple-100"
+                      >
+                        <Images size={17} />
                       </Link>
 
                       {published && (

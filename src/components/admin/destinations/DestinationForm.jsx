@@ -173,6 +173,7 @@ function DestinationForm({
   initialValues = initialDestinationForm,
   onSubmit,
   mode = "create",
+  managedCover = false,
 }) {
   const [values, setValues] = useState(
     () => ({
@@ -437,7 +438,11 @@ function DestinationForm({
 
           <FormSection
             title="Cover Image"
-            description="Use an HTTPS image URL. Direct uploads will be available in Step 25."
+            description={
+              managedCover
+                ? "This image is managed by Supabase Storage. Use Media Management to replace or remove it."
+                : "Use an HTTPS image URL, or save the destination and upload an image through Media Management."
+            }
             icon={Image}
           >
 
@@ -449,6 +454,7 @@ function DestinationForm({
               onChange={handleChange}
               error={errors.cover_image_url}
               placeholder="https://example.com/destination.jpg"
+              readOnly={managedCover}
             />
 
             <CoverPreview

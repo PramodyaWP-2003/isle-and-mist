@@ -10,7 +10,10 @@ import {
   Link,
 } from "react-router-dom";
 
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  Images,
+} from "lucide-react";
 
 import DestinationForm from "../../components/admin/destinations/DestinationForm";
 
@@ -31,8 +34,11 @@ function AdminDestinationEdit() {
 
   const navigate = useNavigate();
 
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] =
+    useState(0);
+
+  const [result, setResult] =
+    useState(null);
 
   useEffect(() => {
     let active = true;
@@ -120,14 +126,48 @@ function AdminDestinationEdit() {
   }
 
   return (
-    <DestinationForm
-      key={id}
-      mode="edit"
-      initialValues={
-        mapDestinationToForm(result.data)
-      }
-      onSubmit={handleUpdate}
-    />
+    <div className="space-y-6">
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-100 bg-white p-5">
+
+        <div>
+
+          <h3 className="font-medium text-primary">
+            Destination Photographs
+          </h3>
+
+          <p className="mt-1 text-sm text-muted">
+            Upload cover images and manage the gallery.
+            Save any information changes before leaving.
+          </p>
+
+        </div>
+
+        <Link
+          to={`/admin/destinations/${id}/media`}
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-white hover:bg-secondary"
+        >
+          <Images size={18} />
+          Manage Images
+        </Link>
+
+      </div>
+
+      <DestinationForm
+        key={id}
+        mode="edit"
+        initialValues={
+          mapDestinationToForm(result.data)
+        }
+        managedCover={
+          Boolean(
+            result.data.cover_image_storage_path
+          )
+        }
+        onSubmit={handleUpdate}
+      />
+
+    </div>
   );
 }
 

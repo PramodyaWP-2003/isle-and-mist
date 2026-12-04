@@ -79,8 +79,6 @@ const AdminPlaceholder = lazy(
   () => import("./pages/admin/AdminPlaceholder")
 );
 
-// Destination Management Pages
-
 const AdminDestinations = lazy(
   () => import("./pages/admin/AdminDestinations")
 );
@@ -91,6 +89,10 @@ const AdminDestinationCreate = lazy(
 
 const AdminDestinationEdit = lazy(
   () => import("./pages/admin/AdminDestinationEdit")
+);
+
+const AdminDestinationMedia = lazy(
+  () => import("./pages/admin/AdminDestinationMedia")
 );
 
 const DatabaseTest = import.meta.env.DEV
@@ -165,8 +167,6 @@ function App() {
                 element={<Contact />}
               />
 
-              {/* Traveler Dashboard */}
-
               <Route element={<ProtectedRoute />}>
 
                 <Route
@@ -178,7 +178,7 @@ function App() {
 
             </Route>
 
-            {/* Guest Authentication Routes */}
+            {/* Guest Routes */}
 
             <Route element={<GuestRoute />}>
 
@@ -208,8 +208,6 @@ function App() {
                   element={<AdminDashboard />}
                 />
 
-                {/* Destination Management */}
-
                 <Route
                   path="destinations"
                   element={<AdminDestinations />}
@@ -225,7 +223,10 @@ function App() {
                   element={<AdminDestinationEdit />}
                 />
 
-                {/* Future Management Pages */}
+                <Route
+                  path="destinations/:id/media"
+                  element={<AdminDestinationMedia />}
+                />
 
                 <Route
                   path="experiences"
@@ -311,8 +312,6 @@ function App() {
                   element={<DatabaseTest />}
                 />
               )}
-
-            {/* Public 404 */}
 
             <Route
               path="*"
