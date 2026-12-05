@@ -14,7 +14,6 @@ import {
 import { motion, useReducedMotion } from 'framer-motion'
 
 import SectionHeading from '../ui/SectionHeading'
-import destinationAttractions from '../../data/destinationAttractions'
 
 function getCategoryIcon(category) {
   const value = category.toLowerCase()
@@ -54,7 +53,7 @@ function DestinationAttractions({ destination }) {
   const reduceMotion = useReducedMotion()
 
   const attractions =
-    destinationAttractions[destination.id]?.attractions || []
+    destination.attractions || []
 
   if (!attractions.length) return null
 

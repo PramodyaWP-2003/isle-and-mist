@@ -1,131 +1,125 @@
+import { Link } from "react-router-dom";
+import { Heart } from "lucide-react";
 
-import { Link } from 'react-router-dom'
+import DestinationCard from "../ui/DestinationCard";
+import DataLoader from "../ui/DataLoader";
+import DataError from "../ui/DataError";
+
+import useFavorites from "../../hooks/useFavorites";
 
 import {
-  Heart,
-  Compass,
-} from 'lucide-react'
+  useDestinations,
+} from "../../hooks/useDestinations";
 
-import destinations from '../../data/destinations'
+function DashboardFavorites() {
+  const { favorites } = useFavorites();
 
-import DestinationCard from '../ui/DestinationCard'
+  const {
+    destinations,
+    loading,
+    error,
+    retry,
+  } = useDestinations();
 
-function DashboardFavorites({
-  favorites = [],
-  compact = false,
-  onViewAll,
-}) {
   const favoriteDestinations =
-    favorites
-      .map((id) =>
-        destinations.find(
-          (destination) => destination.id === id
-        )
-      )
-      .filter(Boolean)
+    destinations.filter((destination) =>
+      favorites.includes(destination.id)
+    );
 
-  const displayedDestinations =
-    compact
-      ? favoriteDestinations.slice(0, 2)
-      : favoriteDestinations
+  const unavailableCount =
+    favorites.length -
+    favoriteDestinations.length;
 
   return (
-    <section className="bg-white rounded-2xl border border-primary/10 p-5 sm:p-7">
+    <section>
 
-      <div className="flex items-center gap-3 mb-6">
+      <div className="mb-8">
 
-        <div className="bg-rose-50 text-rose-600 rounded-xl p-3">
+        <h2 className="font-heading text-3xl text-primary font-semibold">
+          My Favorite Destinations
+        </h2>
 
-          <Heart size={22} />
-
-        </div>
-
-        <div>
-
-          <h2 className="font-heading text-2xl text-primary font-semibold">
-
-            Favorite Destinations
-
-          </h2>
-
-          <p className="text-muted text-xs sm:text-sm mt-1">
-
-            Keep your dream destinations in one place.
-
-          </p>
-
-        </div>
+        <p className="text-muted text-sm mt-2">
+          Keep your favorite Sri Lankan destinations
+          together in one place.
+        </p>
 
       </div>
 
-      {displayedDestinations.length === 0 ? (
+      {loading ? (
 
-        <div className="bg-cream rounded-2xl py-12 px-5 text-center">
+        <DataLoader
+          message="Loading your favorites..."
+        />
 
-          <Heart
-            size={42}
-            className="text-secondary mx-auto mb-4"
-          />
+      ) : error ? (
 
-          <h3 className="font-heading text-xl text-primary font-semibold mb-3">
-
-            No Favorites Yet
-
-          </h3>
-
-          <p className="text-muted text-sm mb-6">
-
-            Explore destinations and click the heart
-            icon to save your favorites.
-
-          </p>
-
-          <Link
-            to="/destinations"
-            className="inline-flex items-center gap-2 bg-primary text-white rounded-xl px-5 py-3 text-sm"
-          >
-
-            <Compass size={18} />
-
-            Discover Destinations
-
-          </Link>
-
-        </div>
+        <DataError
+          message={error}
+          onRetry={retry}
+        />
 
       ) : (
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <>
 
-          {displayedDestinations.map((destination) => (
+          {unavailableCount > 0 && (
+            <p className="bg-amber-50 text-amber-800 rounded-xl p-4 mb-5 text-sm">
+              {unavailableCount} saved destination(s)
+              are currently unavailable.
+            </p>
+          )}
 
-            <DestinationCard
-              key={destination.id}
-              destination={destination}
-            />
+          {favoriteDestinations.length ? (
 
-          ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
 
-        </div>
+              {favoriteDestinations.map(
+                (destination) => (
+                  <DestinationCard
+                    key={destination.id}
+                    destination={destination}
+                  />
+                )
+              )}
 
-      )}
+            </div>
 
-      {compact && favoriteDestinations.length > 2 && (
+          ) : (
 
-        <button
-          type="button"
-          onClick={onViewAll}
-          className="text-secondary text-sm font-medium mt-6 hover:text-primary"
-        >
+            <div className="bg-white border border-primary/10 rounded-2xl text-center py-14 px-6">
 
-          View All Favorites ({favoriteDestinations.length})
+              <Heart
+                size={44}
+                className="mx-auto text-secondary mb-5"
+              />
 
-        </button>
+              <h3 className="font-heading text-2xl text-primary">
+                No available favorites yet
+              </h3>
+
+              <p className="text-muted text-sm mt-3 mb-6">
+                Explore destinations and save
+                the places you love.
+              </p>
+
+              <Link
+                to="/destinations"
+                className="inline-flex bg-primary text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-secondary"
+              >
+                Explore Destinations
+              </Link>
+
+            </div>
+
+          )}
+
+        </>
 
       )}
 
     </section>
-  )
+  );
 }
 
-export default DashboardFavorites
+export default DashboardFavorites;

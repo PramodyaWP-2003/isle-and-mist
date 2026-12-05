@@ -1,4 +1,3 @@
-
 import { supabase } from "../lib/supabaseClient";
 
 import {
@@ -6,69 +5,100 @@ import {
   mapDestinationDetails,
 } from "../utils/destinationMapper";
 
-// Get all published destinations
+const PAGE_SIZE = 100;
 
-export async function getDestinations() {
-  const { data, error } = await supabase
-    .from("destinations")
-    .select("*")
-    .eq("status", "published")
-    .order("name", { ascending: true });
-
+function checkError(error) {
   if (error) {
     throw new Error(error.message);
   }
-
-  return (data ?? []).map(mapDestination);
 }
 
-// Get featured destinations
+// Retrieve all published destinations.
+
+export async function getDestinations() {
+  const records = [];
+
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("destinations")
+      .select("*")
+      .eq("status", "published")
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1);
+
+    checkError(error);
+
+    const page = data ?? [];
+
+    records.push(...page);
+
+    if (page.length < PAGE_SIZE) {
+      break;
+    }
+
+    offset += PAGE_SIZE;
+  }
+
+  return records.map(mapDestination);
+}
+
+// Retrieve published featured destinations.
 
 export async function getFeaturedDestinations(
   limit = 4
 ) {
+  const safeLimit = Math.min(
+    20,
+    Math.max(1, Math.floor(Number(limit) || 4))
+  );
+
   const { data, error } = await supabase
     .from("destinations")
     .select("*")
     .eq("status", "published")
     .eq("featured", true)
     .order("rating", { ascending: false })
-    .limit(limit);
+    .order("name", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(safeLimit);
 
-  if (error) {
-    throw new Error(error.message);
-  }
+  checkError(error);
 
   return (data ?? []).map(mapDestination);
 }
 
-// Get destinations by category
+// Retrieve destinations by category.
 
 export async function getDestinationsByCategory(
   category
 ) {
-  const { data, error } = await supabase
-    .from("destinations")
-    .select("*")
-    .eq("status", "published")
-    .ilike("category", category)
-    .order("name", { ascending: true });
+  const destinations = await getDestinations();
 
-  if (error) {
-    throw new Error(error.message);
+  const value = String(category ?? "")
+    .trim()
+    .toLowerCase();
+
+  if (!value || value === "all") {
+    return destinations;
   }
 
-  return (data ?? []).map(mapDestination);
+  return destinations.filter(
+    (destination) =>
+      destination.category.toLowerCase() === value
+  );
 }
 
-// Search destinations
+// Search published destinations.
 
 export async function searchDestinations(
   searchTerm
 ) {
   const destinations = await getDestinations();
 
-  const search = searchTerm
+  const search = String(searchTerm ?? "")
     .trim()
     .toLowerCase();
 
@@ -78,6 +108,7 @@ export async function searchDestinations(
 
   return destinations.filter((destination) => {
     const searchableText = [
+      destination.id,
       destination.name,
       destination.location,
       destination.category,
@@ -91,13 +122,14 @@ export async function searchDestinations(
   });
 }
 
-// Get complete destination details
+// Retrieve complete destination details.
 
 export async function getDestinationBySlug(slug) {
-  if (!slug) {
-    throw new Error(
-      "Destination slug is required."
-    );
+  if (
+    !slug ||
+    !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)
+  ) {
+    return null;
   }
 
   const { data, error } = await supabase
@@ -113,13 +145,9 @@ export async function getDestinationBySlug(slug) {
     .eq("status", "published")
     .maybeSingle();
 
-  if (error) {
-    throw new Error(error.message);
-  }
+  checkError(error);
 
-  if (!data) {
-    return null;
-  }
-
-  return mapDestinationDetails(data);
+  return data
+    ? mapDestinationDetails(data)
+    : null;
 }

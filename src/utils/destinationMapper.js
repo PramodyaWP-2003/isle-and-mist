@@ -1,24 +1,18 @@
-
-import staticDestinations from "../data/destinations";
+import placeholderImage from
+  "../assets/images/destination-placeholder.svg";
 
 function sortRecords(records = []) {
   return [...(records ?? [])].sort(
     (a, b) =>
       (a.sort_order ?? 0) -
-      (b.sort_order ?? 0)
+        (b.sort_order ?? 0) ||
+      String(a.id).localeCompare(String(b.id))
   );
 }
 
-// Convert a database destination
-// into the existing React data format
+// Map database records to React components.
 
 export function mapDestination(row) {
-  const staticDestination =
-    staticDestinations.find(
-      (destination) =>
-        destination.id === row.slug
-    );
-
   return {
     id: row.slug,
 
@@ -35,15 +29,15 @@ export function mapDestination(row) {
     description: row.description,
 
     image:
-      row.cover_image_url ||
-      staticDestination?.image ||
-      "",
+      row.cover_image_url || placeholderImage,
+
+    hasCover: Boolean(row.cover_image_url),
 
     rating: Number(row.rating ?? 0),
 
     experiences: row.experiences ?? [],
 
-    featured: row.featured ?? false,
+    featured: Boolean(row.featured),
 
     status: row.status,
 
@@ -53,7 +47,7 @@ export function mapDestination(row) {
   };
 }
 
-// Convert complete destination details
+// Map complete destination information.
 
 export function mapDestinationDetails(row) {
   const destination = mapDestination(row);
@@ -62,8 +56,11 @@ export function mapDestinationDetails(row) {
     row.destination_images
   ).map((image) => ({
     id: image.id,
+
     src: image.image_url,
+
     alt: image.alt_text || row.name,
+
     storagePath: image.storage_path,
   }));
 
@@ -71,8 +68,11 @@ export function mapDestinationDetails(row) {
     row.destination_attractions
   ).map((attraction) => ({
     id: attraction.id,
+
     name: attraction.name,
+
     category: attraction.category || "",
+
     description: attraction.description || "",
   }));
 
@@ -80,8 +80,11 @@ export function mapDestinationDetails(row) {
     row.destination_activities
   ).map((activity) => ({
     id: activity.id,
+
     name: activity.name,
-    interest: activity.interest,
+
+    interest: activity.interest || "",
+
     description: activity.description || "",
   }));
 
@@ -92,30 +95,44 @@ export function mapDestinationDetails(row) {
     advice: [],
   };
 
-  sortRecords(row.destination_tips).forEach(
-    (item) => {
-      if (
-        Object.prototype.hasOwnProperty.call(
-          tips,
-          item.category
-        )
-      ) {
-        tips[item.category].push(item.tip);
-      }
+  for (const item of sortRecords(
+    row.destination_tips
+  )) {
+    if (
+      Object.prototype.hasOwnProperty.call(
+        tips,
+        item.category
+      )
+    ) {
+      tips[item.category].push(item.tip);
     }
-  );
+  }
 
   return {
     ...destination,
 
     details: {
-      overview: row.overview || row.description,
-      bestTime: row.best_time || "",
-      suggestedStay: row.suggested_stay || "",
-      climate: row.climate || "",
-      destinationType: row.destination_type || "",
-      transport: row.transport || "",
-      budget: row.budget || "",
+      overview:
+        row.overview || row.description,
+
+      bestTime:
+        row.best_time || "Not specified",
+
+      suggestedStay:
+        row.suggested_stay || "Not specified",
+
+      climate:
+        row.climate || "Not specified",
+
+      destinationType:
+        row.destination_type || row.category,
+
+      transport:
+        row.transport || "Not specified",
+
+      budget:
+        row.budget || "Not specified",
+
       perfectFor: row.perfect_for ?? [],
     },
 

@@ -4,6 +4,15 @@ import { useSearchParams } from 'react-router-dom'
 
 import useAuth from '../hooks/useAuth'
 
+import usePlannerDestinations from
+  '../hooks/usePlannerDestinations'
+
+import DataLoader from
+  '../components/ui/DataLoader'
+
+import DataError from
+  '../components/ui/DataError'
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -58,19 +67,64 @@ function TripPlanner() {
 
   const { user } = useAuth()
 
+  const {
+    destinations,
+    loading,
+    error,
+    retry,
+  } = usePlannerDestinations()
+
+  if (loading || error) {
+    return (
+      <>
+
+        <TripPlannerHero />
+
+        <section className="section-padding bg-cream">
+
+          <div className="section-container">
+
+            {loading ? (
+              <DataLoader
+                message="Preparing your trip planner..."
+              />
+            ) : (
+              <DataError
+                message={error}
+                onRetry={retry}
+              />
+            )}
+
+          </div>
+
+        </section>
+
+      </>
+    )
+  }
+
   return (
     <TripPlannerContent
       key={`${user?.id || 'guest'}-${searchParams.toString()}`}
       initialParams={searchParams}
+      destinations={destinations}
     />
   )
 }
 
 
-function TripPlannerContent({ initialParams }) {
+function TripPlannerContent({ 
+  initialParams, 
+  destinations, 
+}) 
+
+{
 
   const [initialState] = useState(() =>
-    getPlannerInitialState(initialParams)
+    getPlannerInitialState(
+      initialParams,
+      destinations
+    )
   )
 
   const [currentStep, setCurrentStep] = useState(
@@ -156,6 +210,7 @@ function TripPlannerContent({ initialParams }) {
         selectedInterests,
         preferences,
         packageId,
+        destinations,
       })
 
       setGeneratedTrip({
@@ -196,7 +251,14 @@ function TripPlannerContent({ initialParams }) {
   }
 
   function loadTrip(trip) {
-    setSelectedDestinations([...trip.selectedDestinations])
+    setSelectedDestinations(
+      trip.selectedDestinations.filter(
+        (id) =>
+          destinations.some(
+            (destination) => destination.id === id
+          )
+      )
+    )
     setSelectedInterests([...trip.selectedInterests])
     setPreferences({ ...trip.preferences })
     setPackageId(trip.packageId || '')
@@ -348,6 +410,7 @@ function TripPlannerContent({ initialParams }) {
               {currentStep === 1 && (
 
                 <DestinationSelector
+                  destinations={destinations}
                   selected={selectedDestinations}
                   onChange={(value) => {
                     setSelectedDestinations(value)

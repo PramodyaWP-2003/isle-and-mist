@@ -20,7 +20,6 @@ import {
 import { motion, useReducedMotion } from 'framer-motion'
 
 import SectionHeading from '../ui/SectionHeading'
-import destinationAttractions from '../../data/destinationAttractions'
 
 function getActivityIcon(activity) {
   const value = activity.toLowerCase()
@@ -52,7 +51,7 @@ function DestinationActivities({ destination }) {
   const reduceMotion = useReducedMotion()
 
   const activities =
-    destinationAttractions[destination.id]?.activities || []
+    destination.activities || []
 
   if (!activities.length) return null
 

@@ -1,78 +1,94 @@
-﻿
-import { useSearchParams } from 'react-router-dom'
-import { X, RotateCcw } from 'lucide-react'
+﻿import { useSearchParams } from "react-router-dom";
+import { X, RotateCcw } from "lucide-react";
 
-import DestinationsHero from '../components/destinations/DestinationsHero'
-import DestinationFilters from '../components/destinations/DestinationFilters'
-import DestinationToolbar from '../components/destinations/DestinationToolbar'
-import DestinationGrid from '../components/destinations/DestinationGrid'
-import DestinationEmptyState from '../components/destinations/DestinationEmptyState'
-import SectionHeading from '../components/ui/SectionHeading'
+import DestinationsHero from
+  "../components/destinations/DestinationsHero";
 
-import destinations from '../data/destinations'
+import DestinationFilters from
+  "../components/destinations/DestinationFilters";
 
-function normalize(value = '') {
+import DestinationToolbar from
+  "../components/destinations/DestinationToolbar";
+
+import DestinationGrid from
+  "../components/destinations/DestinationGrid";
+
+import DestinationEmptyState from
+  "../components/destinations/DestinationEmptyState";
+
+import SectionHeading from
+  "../components/ui/SectionHeading";
+
+import DataLoader from
+  "../components/ui/DataLoader";
+
+import DataError from
+  "../components/ui/DataError";
+
+import {
+  useDestinations,
+} from "../hooks/useDestinations";
+
+function normalize(value = "") {
   return String(value)
     .toLowerCase()
     .trim()
-    .replace(/[-_]+/g, ' ')
+    .replace(/[-_]+/g, " ");
 }
 
 function Destinations() {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] =
+    useSearchParams();
+
+  const {
+    destinations,
+    loading,
+    error,
+    retry,
+  } = useDestinations();
 
   const search =
-    searchParams.get('destination') || ''
+    searchParams.get("destination") || "";
 
   const category =
-    searchParams.get('experience') || 'all'
+    searchParams.get("experience") || "all";
 
   const selectedDate =
-    searchParams.get('date') || ''
+    searchParams.get("date") || "";
 
   const sortBy =
-    searchParams.get('sort') || 'recommended'
-
-  // Update URL search parameters
+    searchParams.get("sort") || "recommended";
 
   function updateFilter(key, value) {
     setSearchParams((previous) => {
-      const params = new URLSearchParams(previous)
+      const params = new URLSearchParams(previous);
 
       if (
         !value ||
-        (key === 'experience' && value === 'all') ||
-        (key === 'sort' && value === 'recommended')
+        (key === "experience" && value === "all") ||
+        (key === "sort" && value === "recommended")
       ) {
-        params.delete(key)
+        params.delete(key);
       } else {
-        params.set(key, value)
+        params.set(key, value);
       }
 
-      return params
-    }, { replace: true })
+      return params;
+    }, { replace: true });
   }
-
-  // Reset all filters
 
   function resetFilters() {
-    setSearchParams({}, { replace: true })
+    setSearchParams({}, { replace: true });
   }
-
-  // Check whether filters are active
 
   const hasActiveFilters =
     Boolean(search) ||
-    category !== 'all' ||
+    category !== "all" ||
     Boolean(selectedDate) ||
-    sortBy !== 'recommended'
+    sortBy !== "recommended";
 
-  // Search and filter destinations
-
-  const filteredDestinations = destinations.filter(
-    (destination) => {
-
-      const searchTerm = normalize(search)
+  const filteredDestinations =
+    destinations.filter((destination) => {
 
       const searchableText = normalize(
         [
@@ -81,51 +97,77 @@ function Destinations() {
           destination.location,
           destination.category,
           destination.description,
-          ...(destination.experiences || []),
-        ].join(' ')
-      )
+          ...destination.experiences,
+        ].join(" ")
+      );
 
       const matchesSearch =
-        searchableText.includes(searchTerm)
-
-      const experienceCategories = (
-        destination.experiences || []
-      ).map(normalize)
+        searchableText.includes(normalize(search));
 
       const matchesCategory =
-        category === 'all' ||
+        category === "all" ||
         normalize(destination.category) ===
           normalize(category) ||
-        experienceCategories.includes(
-          normalize(category)
-        )
+        destination.experiences
+          .map(normalize)
+          .includes(normalize(category));
 
-      return matchesSearch && matchesCategory
-    }
-  )
-
-  // Sort filtered destinations
+      return matchesSearch && matchesCategory;
+    });
 
   const sortedDestinations = [
     ...filteredDestinations,
   ].sort((a, b) => {
-
     switch (sortBy) {
+      case "rating":
+        return b.rating - a.rating;
 
-      case 'rating':
-        return (b.rating || 0) - (a.rating || 0)
+      case "az":
+        return a.name.localeCompare(b.name);
 
-      case 'az':
-        return a.name.localeCompare(b.name)
-
-      case 'za':
-        return b.name.localeCompare(a.name)
+      case "za":
+        return b.name.localeCompare(a.name);
 
       default:
-        return 0
+        return (
+          Number(b.featured) - Number(a.featured) ||
+          b.rating - a.rating ||
+          a.name.localeCompare(b.name)
+        );
     }
+  });
 
-  })
+  const activeFilters = [
+    {
+      key: "destination",
+      label: `Search: ${search}`,
+      active: Boolean(search),
+      reset: "",
+    },
+    {
+      key: "experience",
+      label: category,
+      active: category !== "all",
+      reset: "all",
+    },
+    {
+      key: "date",
+      label: `Date: ${selectedDate}`,
+      active: Boolean(selectedDate),
+      reset: "",
+    },
+    {
+      key: "sort",
+      label:
+        sortBy === "rating"
+          ? "Highest Rated"
+          : sortBy === "az"
+          ? "Name: A–Z"
+          : "Name: Z–A",
+      active: sortBy !== "recommended",
+      reset: "recommended",
+    },
+  ];
 
   return (
     <>
@@ -142,20 +184,16 @@ function Destinations() {
             description="Discover the perfect destination for your next Sri Lankan journey."
           />
 
-          {/* Search and Category Filters */}
-
           <DestinationFilters
             search={search}
             category={category}
             onSearchChange={(value) =>
-              updateFilter('destination', value)
+              updateFilter("destination", value)
             }
             onCategoryChange={(value) =>
-              updateFilter('experience', value)
+              updateFilter("experience", value)
             }
           />
-
-          {/* Active Filters */}
 
           {hasActiveFilters && (
 
@@ -165,114 +203,95 @@ function Destinations() {
                 Active filters:
               </span>
 
-              {/* Search Filter */}
+              {activeFilters
+                .filter((filter) => filter.active)
+                .map((filter) => (
 
-              {search && (
-                <button
-                  type="button"
-                  aria-label={`Remove search filter: ${search}`}
-                  onClick={() =>
-                    updateFilter('destination', '')
-                  }
-                  className="inline-flex items-center gap-2 bg-secondary/10 text-primary rounded-full px-4 py-2 text-xs max-w-full break-all"
-                >
-                  Search: {search}
-                  <X size={14} className="shrink-0" />
-                </button>
-              )}
+                  <button
+                    key={filter.key}
+                    type="button"
+                    aria-label={`Remove ${filter.label}`}
+                    onClick={() =>
+                      updateFilter(
+                        filter.key,
+                        filter.reset
+                      )
+                    }
+                    className="inline-flex items-center gap-2 bg-secondary/10 text-primary rounded-full px-4 py-2 text-xs max-w-full break-all"
+                  >
 
-              {/* Category Filter */}
+                    {filter.label}
 
-              {category !== 'all' && (
-                <button
-                  type="button"
-                  aria-label="Remove category filter"
-                  onClick={() =>
-                    updateFilter('experience', 'all')
-                  }
-                  className="inline-flex items-center gap-2 bg-secondary/10 text-primary rounded-full px-4 py-2 text-xs capitalize"
-                >
-                  {category}
-                  <X size={14} />
-                </button>
-              )}
+                    <X size={14} className="shrink-0" />
 
-              {/* Travel Date Filter */}
+                  </button>
 
-              {selectedDate && (
-                <button
-                  type="button"
-                  aria-label="Remove travel date"
-                  onClick={() =>
-                    updateFilter('date', '')
-                  }
-                  className="inline-flex items-center gap-2 bg-secondary/10 text-primary rounded-full px-4 py-2 text-xs"
-                >
-                  Date: {selectedDate}
-                  <X size={14} />
-                </button>
-              )}
-
-              {/* Sorting Filter */}
-
-              {sortBy !== 'recommended' && (
-                <button
-                  type="button"
-                  aria-label="Reset sorting"
-                  onClick={() =>
-                    updateFilter('sort', 'recommended')
-                  }
-                  className="inline-flex items-center gap-2 bg-secondary/10 text-primary rounded-full px-4 py-2 text-xs"
-                >
-                  {sortBy === 'rating'
-                    ? 'Highest Rated'
-                    : sortBy === 'az'
-                    ? 'Name: A–Z'
-                    : 'Name: Z–A'}
-
-                  <X size={14} />
-                </button>
-              )}
-
-              {/* Clear All Filters */}
+                ))}
 
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-2 text-secondary hover:text-primary text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-2 text-secondary hover:text-primary text-xs font-semibold"
               >
+
                 <RotateCcw size={14} />
                 Clear All
+
               </button>
 
             </div>
 
           )}
 
-          {/* Results and Sorting Toolbar */}
+          {selectedDate && (
+            <p className="text-muted text-xs mb-5">
+              Travel date is for planning purposes.
+              Destination availability is not checked
+              for this date.
+            </p>
+          )}
 
-          <DestinationToolbar
-            resultCount={sortedDestinations.length}
-            totalCount={destinations.length}
-            sortBy={sortBy}
-            onSortChange={(value) =>
-              updateFilter('sort', value)
-            }
-          />
+          {loading ? (
 
-          {/* Destination Grid or Empty State */}
+            <DataLoader
+              message="Loading destinations..."
+            />
 
-          {sortedDestinations.length > 0 ? (
+          ) : error ? (
 
-            <DestinationGrid
-              destinations={sortedDestinations}
+            <DataError
+              message={error}
+              onRetry={retry}
             />
 
           ) : (
 
-            <DestinationEmptyState
-              onReset={resetFilters}
-            />
+            <>
+
+              <DestinationToolbar
+                resultCount={sortedDestinations.length}
+                totalCount={destinations.length}
+                sortBy={sortBy}
+                onSortChange={(value) =>
+                  updateFilter("sort", value)
+                }
+              />
+
+              {sortedDestinations.length > 0 ? (
+
+                <DestinationGrid
+                  destinations={sortedDestinations}
+                />
+
+              ) : (
+
+                <DestinationEmptyState
+                  onReset={resetFilters}
+                />
+
+              )}
+
+            </>
 
           )}
 
@@ -281,7 +300,7 @@ function Destinations() {
       </section>
 
     </>
-  )
+  );
 }
 
-export default Destinations
+export default Destinations;

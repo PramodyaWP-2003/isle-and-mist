@@ -1,10 +1,8 @@
 
-import destinations from '../data/destinations'
 import tourPackages from '../data/tourPackages'
 import tourPackageDetails from '../data/tourPackageDetails'
 
 import {
-  plannerActivities,
   travelRates,
 } from '../data/plannerData'
 
@@ -95,12 +93,22 @@ export function generateTrip({
   selectedInterests,
   preferences,
   packageId = '',
+  destinations = [],
 }) {
   const validDestinations = selectedDestinations
     .map((id) =>
       destinations.find((destination) => destination.id === id)
     )
     .filter(Boolean)
+  
+  if (
+  validDestinations.length !==
+  selectedDestinations.length
+) {
+  throw new Error(
+    'One or more selected destinations are no longer available. Please update your selection.'
+  )
+}
 
   const days = Number(preferences.duration)
 
@@ -161,7 +169,7 @@ export function generateTrip({
       baseDays + (index < extraDays ? 1 : 0)
 
     const availableActivities = [
-      ...(plannerActivities[destination.id] || []),
+      ...(destination.activityRecords || []),
     ]
 
     // Prioritize activities matching selected interests.

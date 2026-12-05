@@ -13,6 +13,7 @@ import {
 
 import experiences from '../../data/experiences'
 
+
 const interestIcons = {
   wildlife: PawPrint,
   beach: Waves,

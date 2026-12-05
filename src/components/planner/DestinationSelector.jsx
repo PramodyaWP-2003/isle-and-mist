@@ -5,9 +5,13 @@ import {
   MapPin,
 } from 'lucide-react'
 
-import destinations from '../../data/destinations'
+import DestinationImage from '../ui/DestinationImage'
 
-function DestinationSelector({ selected, onChange }) {
+function DestinationSelector({ 
+  selected, 
+  onChange, 
+  destinations = [], 
+}) {
 
   function toggleDestination(id) {
     onChange(
@@ -17,7 +21,30 @@ function DestinationSelector({ selected, onChange }) {
     )
   }
 
+  if (!destinations.length) {
   return (
+    <div className="text-center py-10">
+
+      <MapPin
+        size={40}
+        className="mx-auto mb-4 text-secondary"
+      />
+
+      <h2 className="font-heading text-2xl text-primary">
+        No destinations available
+      </h2>
+
+      <p className="text-muted mt-3 text-sm">
+        Please return when more destinations
+        have been published.
+      </p>
+
+    </div>
+  )
+  }
+
+  return (
+    
     <section>
 
       <h2 className="font-heading text-3xl md:text-4xl font-semibold text-primary mb-3">
@@ -49,7 +76,7 @@ function DestinationSelector({ selected, onChange }) {
 
               <div className="relative h-44 overflow-hidden">
 
-                <img
+                <DestinationImage
                   src={destination.image}
                   alt={destination.name}
                   loading="lazy"

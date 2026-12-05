@@ -12,6 +12,8 @@ import {
 
 import useFavorites from '../../hooks/useFavorites'
 
+import DestinationImage from './DestinationImage'
+
 function DestinationCard({ destination }) {
   const {
     favorites,
@@ -38,7 +40,7 @@ function DestinationCard({ destination }) {
 
       <div className="relative h-56 overflow-hidden shrink-0">
 
-        <img
+        <DestinationImage
           src={destination.image}
           alt={destination.name}
           loading="lazy"
