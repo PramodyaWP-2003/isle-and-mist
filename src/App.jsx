@@ -95,6 +95,10 @@ const AdminDestinationMedia = lazy(
   () => import("./pages/admin/AdminDestinationMedia")
 );
 
+const AdminExperiences = lazy(
+  () => import("./pages/admin/AdminExperiences")
+);
+
 const DatabaseTest = import.meta.env.DEV
   ? lazy(() => import("./pages/DatabaseTest"))
   : null;
@@ -230,13 +234,7 @@ function App() {
 
                 <Route
                   path="experiences"
-                  element={
-                    <AdminPlaceholder
-                      title="Experience Management"
-                      description="Manage travel experiences and activities."
-                      step="Step 27"
-                    />
-                  }
+                  element={<AdminExperiences />}
                 />
 
                 <Route

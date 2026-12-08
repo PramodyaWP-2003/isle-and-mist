@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 
 import { motion, useReducedMotion } from 'framer-motion'
+import DestinationImage from '../ui/DestinationImage'
 
 function ExperienceExploreCard({
   experience,
@@ -31,7 +32,7 @@ function ExperienceExploreCard({
 
       <div className="relative h-64 overflow-hidden">
 
-        <img
+        <DestinationImage
           src={experience.image}
           alt={experience.title}
           loading="lazy"

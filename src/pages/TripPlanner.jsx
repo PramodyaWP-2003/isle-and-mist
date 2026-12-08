@@ -7,6 +7,10 @@ import useAuth from '../hooks/useAuth'
 import usePlannerDestinations from
   '../hooks/usePlannerDestinations'
 
+import {
+  useExperiences,
+} from '../hooks/useExperiences'
+
 import DataLoader from
   '../components/ui/DataLoader'
 
@@ -63,18 +67,68 @@ import {
 
 
 function TripPlanner() {
-  const [searchParams] = useSearchParams()
 
-  const { user } = useAuth()
+  const [searchParams] =
+    useSearchParams()
+
+  const { user } =
+    useAuth()
+
+
+  // Published destinations.
 
   const {
+
     destinations,
-    loading,
-    error,
-    retry,
+
+    loading: destinationsLoading,
+
+    error: destinationsError,
+
+    retry: retryDestinations,
+
   } = usePlannerDestinations()
 
+
+  // Published experiences.
+
+  const {
+
+    experiences,
+
+    loading: experiencesLoading,
+
+    error: experiencesError,
+
+    retry: retryExperiences,
+
+  } = useExperiences()
+
+
+  const loading =
+
+    destinationsLoading ||
+
+    experiencesLoading
+
+
+  const error =
+
+    destinationsError ||
+
+    experiencesError
+
+
+  function retry() {
+
+    retryDestinations()
+
+    retryExperiences()
+  }
+
+
   if (loading || error) {
+
     return (
       <>
 
@@ -85,14 +139,18 @@ function TripPlanner() {
           <div className="section-container">
 
             {loading ? (
+
               <DataLoader
                 message="Preparing your trip planner..."
               />
+
             ) : (
+
               <DataError
                 message={error}
                 onRetry={retry}
               />
+
             )}
 
           </div>
@@ -103,19 +161,29 @@ function TripPlanner() {
     )
   }
 
+
   return (
+
     <TripPlannerContent
+
       key={`${user?.id || 'guest'}-${searchParams.toString()}`}
+
       initialParams={searchParams}
+
       destinations={destinations}
+
+      experiences={experiences}
+
     />
+
   )
 }
 
 
 function TripPlannerContent({ 
   initialParams, 
-  destinations, 
+  destinations,
+  experiences, 
 }) 
 
 {
@@ -123,7 +191,8 @@ function TripPlannerContent({
   const [initialState] = useState(() =>
     getPlannerInitialState(
       initialParams,
-      destinations
+      destinations,
+      experiences
     )
   )
 
@@ -196,35 +265,187 @@ function TripPlannerContent({
   }
 
   function handleGenerate() {
-    clearFeedback()
 
-    if (!preferences.date || preferences.date < getToday()) {
-      setError('Please select a valid travel start date.')
-      return
-    }
+  clearFeedback()
 
-    try {
+  if (
+    !preferences.date ||
+    preferences.date < getToday()
+  ) {
 
-      const trip = generateTrip({
-        selectedDestinations,
-        selectedInterests,
-        preferences,
-        packageId,
-        destinations,
-      })
+    setError(
+      'Please select a valid travel start date.'
+    )
 
-      setGeneratedTrip({
-        ...trip,
-        ...(editingId ? { id: editingId } : {}),
-      })
-
-      setCurrentStep(4)
-      scrollToPlanner()
-
-    } catch (err) {
-      setError(err.message || 'Unable to generate your trip.')
-    }
+    return
   }
+
+  try {
+
+    // =========================================
+    // 01. SELECTED EXPERIENCE RECORDS
+    // =========================================
+
+    const selectedExperienceRecords =
+      experiences.filter(
+
+        (experience) =>
+
+          selectedInterests.includes(
+            experience.id
+          )
+      )
+
+
+    // =========================================
+    // 02. BUILD DYNAMIC DESTINATION ACTIVITIES
+    // =========================================
+
+    const plannerDestinations =
+      destinations.map((destination) => {
+
+        const existingActivities =
+
+          destination.activityRecords || []
+
+
+        const relatedExperiences =
+          selectedExperienceRecords.filter(
+
+            (experience) =>
+
+              (
+                experience.details?.destinations ||
+                []
+              ).includes(destination.id)
+          )
+
+
+        const additionalActivities =
+          relatedExperiences.flatMap(
+
+            (experience) =>
+
+              (
+                experience.details?.activities ||
+                []
+              ).map((activity) => ({
+
+                name: activity,
+
+                interest: experience.id,
+
+                description: '',
+
+              }))
+          )
+
+
+        // Combine existing destination
+        // activities and experience suggestions.
+
+        const activityMap = new Map()
+
+
+        for (const activity of [
+
+          ...existingActivities,
+
+          ...additionalActivities,
+
+        ]) {
+
+          const key =
+            activity.name.trim().toLowerCase()
+
+          if (!key) continue
+
+          const existing =
+            activityMap.get(key)
+
+          if (
+
+            !existing ||
+
+            (
+              !selectedInterests.includes(
+                existing.interest
+              ) &&
+
+              selectedInterests.includes(
+                activity.interest
+              )
+            )
+
+          ) {
+
+            activityMap.set(key, activity)
+          }
+        }
+
+
+        return {
+
+          ...destination,
+
+          activityRecords: [
+
+            ...activityMap.values(),
+
+          ],
+
+        }
+      })
+
+
+    // =========================================
+    // 03. GENERATE TRIP
+    // =========================================
+
+    const trip = generateTrip({
+
+      selectedDestinations,
+
+      selectedInterests,
+
+      preferences,
+
+      packageId,
+
+      destinations: plannerDestinations,
+
+    })
+
+
+    // =========================================
+    // 04. UPDATE GENERATED TRIP
+    // =========================================
+
+    setGeneratedTrip({
+
+      ...trip,
+
+      ...(editingId
+        ? { id: editingId }
+        : {}),
+
+    })
+
+
+    setCurrentStep(4)
+
+    scrollToPlanner()
+
+  } catch (err) {
+
+    setError(
+
+      err.message ||
+
+      'Unable to generate your trip.'
+    )
+  }
+}
 
   function handleSave() {
     if (!generatedTrip) return
@@ -259,7 +480,15 @@ function TripPlannerContent({
           )
       )
     )
-    setSelectedInterests([...trip.selectedInterests])
+    setSelectedInterests(
+      (trip.selectedInterests || [])
+        .filter((id) =>
+          experiences.some(
+            (experience) =>
+              experience.id === id
+          )
+        )    
+    )
     setPreferences({ ...trip.preferences })
     setPackageId(trip.packageId || '')
     setEditingId(trip.id)
@@ -425,6 +654,7 @@ function TripPlannerContent({
               {currentStep === 2 && (
 
                 <InterestSelector
+                  experiences={experiences}
                   selected={selectedInterests}
                   onChange={(value) => {
                     setSelectedInterests(value)
