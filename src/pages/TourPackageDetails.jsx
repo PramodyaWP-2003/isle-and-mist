@@ -18,16 +18,46 @@ import TourInclusions from '../components/tours/TourInclusions'
 import TourBookingCard from '../components/tours/TourBookingCard'
 import RelatedTourPackages from '../components/tours/RelatedTourPackages'
 
-import tourPackages from '../data/tourPackages'
-import tourPackageDetails from '../data/tourPackageDetails'
-import destinations from '../data/destinations'
+import { useTourPackage } from '../hooks/useTourPackages'
+
+import DataLoader from '../components/ui/DataLoader'
+import DataError from '../components/ui/DataError'
+import DestinationImage from '../components/ui/DestinationImage'
 
 function TourPackageDetails() {
   const { id } = useParams()
 
-  const tour = tourPackages.find((item) => item.id === id)
-  const details = tourPackageDetails[id]
+  const {
+    tourPackage: tour,
+    loading,
+    error,
+    retry,
+  } = useTourPackage(id)
 
+  const details = tour?.details
+
+  if (loading) {
+    return (
+      <section className="section-padding bg-cream min-h-[60vh]">
+        <div className="section-container">
+          <DataLoader message="Loading your journey..." />
+        </div>
+      </section>
+    )
+  }
+
+  if (error) {
+    return (
+      <section className="section-padding bg-cream min-h-[60vh]">
+        <div className="section-container">
+          <DataError
+            message={error}
+            onRetry={retry}
+          />
+        </div>
+      </section>
+    )
+  }
   // Invalid package handling
 
   if (!tour || !details) {
@@ -88,11 +118,8 @@ function TourPackageDetails() {
     },
   ]
 
-  const tourDestinations = details.destinations
-    .map((destinationId) =>
-      destinations.find((item) => item.id === destinationId)
-    )
-    .filter(Boolean)
+  const tourDestinations =
+  tour.recommendedDestinations || []
 
   return (
     <>
@@ -239,7 +266,7 @@ function TourPackageDetails() {
                       className="group flex items-center gap-4 bg-white border border-primary/10 rounded-xl p-3 hover:shadow-md transition-shadow"
                     >
 
-                      <img
+                      <DestinationImage
                         src={destination.image}
                         alt={destination.name}
                         loading="lazy"

@@ -1,16 +1,63 @@
-# React + Vite
+## Tour Package Management – Phase 02
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Isle & Mist includes a dynamic tour package management system powered by React, Supabase PostgreSQL and Supabase Storage.
 
-Currently, two official plugins are available:
+### Administrator Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Create, edit and delete tour packages.
+- Manage published and draft packages.
+- Manage featured tour packages.
+- Configure pricing and travel duration.
+- Manage day-by-day itineraries.
+- Manage highlights, inclusions and exclusions.
+- Associate packages with destinations.
+- Upload, replace and remove cover images.
+- Search, filter and sort tour packages.
 
-## React Compiler
+### Public Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Dynamic featured tour packages.
+- Dynamic tour package listing and details pages.
+- Search and category filtering.
+- Price sorting and estimation.
+- Related destinations and recommended packages.
+- Interactive Trip Planner integration.
 
-## Expanding the ESLint configuration
+### Database Architecture
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The tour package management system uses six relational database tables:
+
+- `tour_packages`
+- `tour_package_highlights`
+- `tour_package_itinerary`
+- `tour_package_inclusions`
+- `tour_package_exclusions`
+- `tour_package_destinations`
+
+### Security
+
+- Supabase Row Level Security (RLS).
+- Administrator role-based authorization.
+- Protected administrator routes.
+- Atomic package saving using PostgreSQL RPC.
+- Client-side and backend data validation.
+- Public access to published packages only.
+
+### Image Storage
+
+Tour package cover images are stored in the `tour-package-images` Supabase Storage bucket.
+
+- Supported formats: JPEG, PNG and WebP.
+- Maximum image size: 5 MB.
+- Administrator-only image management.
+- Public cover image URLs.
+- Automatic best-effort cleanup of replaced and removed images.
+
+### Database Migrations
+
+- `006_tour_package_management.sql`
+- `007_tour_package_storage_and_save.sql`
+
+### Integrated Technologies
+
+React, Vite, Tailwind CSS, Framer Motion, React Router, Supabase Authentication, PostgreSQL and Supabase Storage.

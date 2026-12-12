@@ -22,11 +22,37 @@ function getToday() {
 function TourBookingCard({ tour, details }) {
   const navigate = useNavigate()
 
-  const [travelDate, setTravelDate] = useState('')
-  const [travelers, setTravelers] = useState(2)
+  const groupNumbers =
+  String(details.groupSize || "")
+    .match(/\d+/g)
+    ?.map(Number) || []
 
-  const maxTravelers =
-    Number(details.groupSize.match(/\d+/g)?.at(-1)) || 12
+  const maxTravelers = Math.min(
+    12,
+    Math.max(
+      1,
+      groupNumbers.at(-1) || 12
+    )
+
+
+  )
+
+  const minTravelers = Math.min(
+    maxTravelers,
+    Math.max(
+      1,
+      groupNumbers[0] || 1
+    )
+  )
+
+  const [travelDate, setTravelDate] = useState("")
+
+  const [travelers, setTravelers] = useState(
+    Math.min(
+      maxTravelers,
+      Math.max(minTravelers, 2)
+    )
+  )
 
   const price = Number(tour.price)
   const totalPrice = price * travelers
@@ -120,8 +146,11 @@ function TourBookingCard({ tour, details }) {
           >
 
             {Array.from(
-              { length: maxTravelers - 1 },
-              (_, index) => index + 2
+              {
+                length:
+                  maxTravelers - minTravelers + 1,
+              },
+              (_, index) => index + minTravelers
             ).map((number) => (
 
               <option key={number} value={number}>

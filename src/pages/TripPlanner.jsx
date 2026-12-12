@@ -45,7 +45,9 @@ import SectionHeading from '../components/ui/SectionHeading'
 // Data
 
 import { defaultPreferences } from '../data/plannerData'
-import tourPackages from '../data/tourPackages'
+import {
+  useTourPackages,
+} from '../hooks/useTourPackages'
 
 // Utilities
 
@@ -104,26 +106,28 @@ function TripPlanner() {
 
   } = useExperiences()
 
+  const {
+    packages: tourPackages,
+    loading: packagesLoading,
+    error: packagesError,
+    retry: retryPackages,
+  } = useTourPackages()
+
 
   const loading =
-
     destinationsLoading ||
-
-    experiencesLoading
-
+    experiencesLoading ||
+    packagesLoading
 
   const error =
-
     destinationsError ||
-
-    experiencesError
-
+    experiencesError ||
+    packagesError
 
   function retry() {
-
     retryDestinations()
-
     retryExperiences()
+    retryPackages()
   }
 
 
@@ -174,6 +178,8 @@ function TripPlanner() {
 
       experiences={experiences}
 
+      tourPackages={tourPackages}
+
     />
 
   )
@@ -184,6 +190,7 @@ function TripPlannerContent({
   initialParams, 
   destinations,
   experiences, 
+  tourPackages,
 }) 
 
 {
@@ -192,7 +199,8 @@ function TripPlannerContent({
     getPlannerInitialState(
       initialParams,
       destinations,
-      experiences
+      experiences,
+      tourPackages
     )
   )
 
@@ -414,6 +422,8 @@ function TripPlannerContent({
 
       destinations: plannerDestinations,
 
+      tourPackages,
+
     })
 
 
@@ -490,7 +500,13 @@ function TripPlannerContent({
         )    
     )
     setPreferences({ ...trip.preferences })
-    setPackageId(trip.packageId || '')
+    setPackageId(
+      tourPackages.some(
+        (item) => item.id === trip.packageId
+      )
+        ? trip.packageId
+        : ''
+    )
     setEditingId(trip.id)
     setGeneratedTrip(trip)
     clearFeedback()

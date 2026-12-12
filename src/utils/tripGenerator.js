@@ -1,7 +1,4 @@
 
-import tourPackages from '../data/tourPackages'
-import tourPackageDetails from '../data/tourPackageDetails'
-
 import {
   travelRates,
 } from '../data/plannerData'
@@ -94,6 +91,7 @@ export function generateTrip({
   preferences,
   packageId = '',
   destinations = [],
+  tourPackages = [],
 }) {
   const validDestinations = selectedDestinations
     .map((id) =>
@@ -219,10 +217,10 @@ export function generateTrip({
   const cost = estimateTripCost(preferences)
 
   const sourcePackage = tourPackages.find(
-    (item) => item.id === packageId
+  (item) => item.id === packageId
   )
 
-  const sourceDetails = tourPackageDetails[packageId]
+  const sourceDetails = sourcePackage?.details
 
   return {
     name: preferences.name.trim() || 'My Sri Lankan Adventure',
@@ -231,7 +229,7 @@ export function generateTrip({
     preferences: { ...preferences },
     itinerary,
     cost,
-    packageId,
+    packageId: sourcePackage?.id || '',
     packageReference:
       sourcePackage && sourceDetails
         ? {

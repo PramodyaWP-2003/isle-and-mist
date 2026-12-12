@@ -1,382 +1,251 @@
-import tourPackages from "../data/tourPackages";
-
-import tourPackageDetails from
-  "../data/tourPackageDetails";
-
 import {
   defaultPreferences,
 } from "../data/plannerData";
 
 import { getToday } from "./tripGenerator";
-
 import { getTripById } from "./tripStorage";
 
-
-// =============================================
-// 01. NORMALIZE URL VALUES
-// =============================================
-
 function normalize(value) {
-
   return String(value || "")
     .trim()
     .toLowerCase()
     .replace(/[\s_]+/g, "-");
 }
 
-
-// =============================================
-// 02. PLANNER INITIAL STATE
-// =============================================
-
 export function getPlannerInitialState(
-
   params,
-
   destinations = [],
-
-  experiences = []
-
+  experiences = [],
+  tourPackages = []
 ) {
-
-  const savedTripId =
-    params.get("trip");
+  const savedTripId = params.get("trip");
 
   const savedTrip = savedTripId
-
     ? getTripById(savedTripId)
-
     : null;
 
-
-  // Available published destinations.
-
   const availableIds = new Set(
-
-    destinations.map(
-      (item) => item.id
-    )
+    destinations.map((item) => item.id)
   );
-
-
-  // Available published experiences.
 
   const availableExperienceIds = new Set(
-
-    experiences.map(
-      (item) => item.id
-    )
+    experiences.map((item) => item.id)
   );
 
+  const availablePackageIds = new Set(
+    tourPackages.map((item) => item.id)
+  );
 
-  // ===========================================
-  // 03. LOAD EXISTING SAVED TRIP
-  // ===========================================
+  // Load an existing saved trip.
 
   if (savedTrip) {
-
     return {
-
       selectedDestinations:
-
         (savedTrip.selectedDestinations || [])
-          .filter(
-            (id) => availableIds.has(id)
-          ),
+          .filter((id) => availableIds.has(id)),
 
       selectedInterests:
-
         (savedTrip.selectedInterests || [])
-          .filter(
-            (id) =>
-              availableExperienceIds.has(id)
+          .filter((id) =>
+            availableExperienceIds.has(id)
           ),
 
-      preferences:
+      preferences: savedTrip.preferences,
 
-        savedTrip.preferences,
+      packageId: availablePackageIds.has(
+        savedTrip.packageId
+      )
+        ? savedTrip.packageId
+        : "",
 
-      packageId:
+      editingId: savedTrip.id,
 
-        savedTrip.packageId || "",
-
-      editingId:
-
-        savedTrip.id,
-
-      generatedTrip:
-
-        savedTrip,
+      generatedTrip: savedTrip,
 
       currentStep:
-
-        params.get("mode") === "edit"
-          ? 1
-          : 4,
+        params.get("mode") === "edit" ? 1 : 4,
     };
   }
 
-
-  // ===========================================
-  // 04. READ URL PARAMETERS
-  // ===========================================
+  // Read URL parameters.
 
   const destinationId = normalize(
-
     params.get("destination")
   );
 
   const experienceId = normalize(
-
     params.get("experience") ||
-
-    params.get("interest")
+      params.get("interest")
   );
 
   const requestedPackageId = normalize(
-
     params.get("package")
   );
 
+  // Find the published tour package.
 
-  // ===========================================
-  // 05. TOUR PACKAGE INTEGRATION
-  // ===========================================
-
-  const selectedPackage =
-    tourPackages.find(
-
-      (item) =>
-        item.id === requestedPackageId
-    );
+  const selectedPackage = tourPackages.find(
+    (item) => item.id === requestedPackageId
+  );
 
   const packageDetails =
-    selectedPackage
-
-      ? tourPackageDetails[selectedPackage.id]
-
-      : null;
-
-
-  // ===========================================
-  // 06. INITIAL SELECTIONS
-  // ===========================================
+    selectedPackage?.details;
 
   const selectedDestinations = new Set();
 
   const selectedInterests = new Set();
 
   const preferences = {
-
     ...defaultPreferences,
   };
 
-
-  // ===========================================
-  // 07. PACKAGE DESTINATIONS
-  // ===========================================
+  // Dynamic tour package integration.
 
   if (selectedPackage && packageDetails) {
+    let packageDestinations =
+      packageDetails.destinations || [];
 
-    const packageDestinations =
+    // Preserve the original highlands route
+    // when its original destinations are present.
 
+    if (
       selectedPackage.id === "misty-highlands"
+    ) {
+      const preferredOrder = [
+        "kandy",
+        "nuwara-eliya",
+        "ella",
+      ];
 
-        ? [
-            "kandy",
-            "nuwara-eliya",
-            "ella",
-          ]
+      packageDestinations = [
+        ...preferredOrder.filter((id) =>
+          packageDestinations.includes(id)
+        ),
 
-        : packageDetails.destinations;
+        ...packageDestinations.filter(
+          (id) => !preferredOrder.includes(id)
+        ),
+      ];
+    }
 
-    packageDestinations.forEach((id) => {
-
-      if (availableIds.has(id)) {
-
+    packageDestinations
+      .filter((id) => availableIds.has(id))
+      .slice(0, 14)
+      .forEach((id) => {
         selectedDestinations.add(id);
-      }
-    });
+      });
 
     preferences.name =
-
       `${selectedPackage.title} Trip`;
 
     preferences.duration =
-
       packageDetails.days;
   }
 
+  // Explicit destination parameter.
 
-  // ===========================================
-  // 08. EXPLICIT DESTINATION
-  // ===========================================
-
-  if (availableIds.has(destinationId)) {
-
+  if (
+    availableIds.has(destinationId) &&
+    selectedDestinations.size < 14
+  ) {
     selectedDestinations.add(destinationId);
   }
 
+  // Dynamic experience integration.
 
-  // ===========================================
-  // 09. DYNAMIC EXPERIENCE INTEGRATION
-  // ===========================================
-
-  const selectedExperience =
-    experiences.find(
-
-      (item) =>
-        item.id === experienceId
-    );
+  const selectedExperience = experiences.find(
+    (item) => item.id === experienceId
+  );
 
   if (selectedExperience) {
-
     selectedInterests.add(
       selectedExperience.id
     );
 
     if (!selectedDestinations.size) {
-
       const suggestedDestinations =
-
         selectedExperience
           .recommendedDestinations
           ?.map((item) => item.id) ||
-
         selectedExperience
           .details
           ?.destinations ||
-
         [];
 
       suggestedDestinations
-
-        .filter(
-          (id) => availableIds.has(id)
-        )
-
+        .filter((id) => availableIds.has(id))
         .slice(0, 14)
-
         .forEach((id) => {
-
           selectedDestinations.add(id);
         });
 
-
-      // Fallback to existing destination
-      // categories and experience tags.
-
       if (!selectedDestinations.size) {
-
         destinations
-
-          .filter((item) =>
-
-            normalize(item.category) ===
-              experienceId ||
-
-            (item.experiences || [])
-
-              .map(normalize)
-
-              .includes(experienceId)
+          .filter(
+            (item) =>
+              normalize(item.category) ===
+                experienceId ||
+              (item.experiences || [])
+                .map(normalize)
+                .includes(experienceId)
           )
-
           .slice(0, 5)
-
           .forEach((item) => {
-
-            selectedDestinations.add(
-              item.id
-            );
+            selectedDestinations.add(item.id);
           });
       }
     }
   }
 
+  // Travel date.
 
-  // ===========================================
-  // 10. TRAVEL DATE
-  // ===========================================
-
-  const date =
-    params.get("date") || "";
+  const date = params.get("date") || "";
 
   if (
-
     /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-
     date >= getToday() &&
-
     !Number.isNaN(
-
-      new Date(
-        `${date}T12:00:00`
-      ).getTime()
+      new Date(`${date}T12:00:00`).getTime()
     )
   ) {
-
     preferences.date = date;
   }
 
-
-  // ===========================================
-  // 11. NUMBER OF TRAVELERS
-  // ===========================================
+  // Number of travelers.
 
   const travelers = Number(
-
     params.get("travelers")
   );
 
   if (
-
     Number.isInteger(travelers) &&
-
     travelers >= 1 &&
-
     travelers <= 12
-
   ) {
-
     preferences.travelers = travelers;
   }
 
-
-  // ===========================================
-  // 12. TRIP DURATION
-  // ===========================================
+  // Ensure sufficient trip duration.
 
   preferences.duration = Math.max(
-
     preferences.duration,
-
     selectedDestinations.size
   );
 
-
-  // ===========================================
-  // 13. RETURN INITIAL STATE
-  // ===========================================
-
   return {
+    selectedDestinations: [
+      ...selectedDestinations,
+    ],
 
-    selectedDestinations:
-
-      [...selectedDestinations],
-
-    selectedInterests:
-
-      [...selectedInterests],
+    selectedInterests: [
+      ...selectedInterests,
+    ],
 
     preferences,
 
     packageId:
-
       selectedPackage && packageDetails
-
         ? selectedPackage.id
-
         : "",
 
     editingId: null,
