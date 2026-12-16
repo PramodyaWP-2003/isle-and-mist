@@ -95,3 +95,49 @@ React, Vite, Tailwind CSS, Framer Motion, React Router, Supabase Authentication,
 - User-specific database access.
 - Protected dashboard routes.
 - Account-specific data separation.
+
+
+## Contact and Inquiry Management
+
+### Public Contact Form
+
+- Responsive contact form.
+- Guest and authenticated user submissions.
+- Client-side and database-level validation.
+- Unique inquiry reference numbers.
+- Submission loading and error handling.
+- Contact information consent.
+- Persistent inquiry storage using Supabase.
+
+### Administrator Inquiry Management
+
+- View submitted customer inquiries.
+- Search by name, email, subject and reference.
+- Filter inquiries by status and category.
+- View customer messages and contact information.
+- Update inquiry statuses.
+- Add private administrator notes.
+- Delete inquiries with confirmation.
+- View inquiry management statistics.
+
+### Inquiry Status Workflow
+
+- New
+- In Progress
+- Resolved
+- Closed
+
+### Security
+
+- PostgreSQL Row Level Security (RLS).
+- Administrator-only inquiry retrieval.
+- Restricted database permissions.
+- Protected administrator routes.
+- Database-level input constraints.
+
+### Current Limitations
+
+- Automatic email notifications are not implemented.
+- Automatic email replies are not implemented.
+- Production spam protection and rate limiting
+  require additional implementation.

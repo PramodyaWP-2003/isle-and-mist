@@ -120,7 +120,7 @@ export function validateContactForm(formData) {
 
   if (formData.consent !== true) {
     errors.consent =
-      'Please acknowledge the demonstration notice.'
+      'Please agree to the contact information notice.'
   }
 
   return errors

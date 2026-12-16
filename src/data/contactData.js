@@ -40,7 +40,7 @@ export const contactInformation = [
     title: 'Email Inquiries',
     value: 'General Inquiries',
     description:
-      'Use our contact form to demonstrate sending questions and feedback.',
+      'Use our contact form to submit questions and feedback.',
   },
   {
     id: 'support',
@@ -137,7 +137,7 @@ export const contactFAQs = [
     id: 5,
     question: 'Can I save my travel itinerary?',
     answer:
-      'Yes. The Trip Planner allows you to save your generated travel plans locally in your browser.',
+      'Yes. Registered travelers can save travel plans to their account and access them across devices. Guests can save plans locally in their browser.',
     link: '/trip-planner',
     linkText: 'Create a Travel Plan',
   },
@@ -145,7 +145,7 @@ export const contactFAQs = [
     id: 6,
     question: 'Does the contact form send real emails?',
     answer:
-      'Not currently. The contact form demonstrates input validation and submission feedback. A backend or email service is required to deliver real messages.',
+      'The contact form saves your inquiry to our database for administrator review. Automatic email notifications are not currently supported.',
     link: null,
     linkText: null,
   },

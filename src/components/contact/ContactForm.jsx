@@ -200,8 +200,8 @@ function ContactForm() {
                 <p className="text-muted text-sm leading-relaxed mb-6">
 
                   Thank you, {receipt?.name}.
-                  Your inquiry has successfully passed
-                  the form validation checks.
+                  Your inquiry has been successfully
+                  submitted to Isle & Mist.
 
                 </p>
 
@@ -219,10 +219,10 @@ function ContactForm() {
 
                 <p className="text-muted text-xs leading-relaxed mb-8">
 
-                  This is a frontend demonstration.
-                  No email has been sent and your
-                  message has not been delivered to
-                  a support team.
+                  Your message has been saved for
+                  administrator review. Please keep
+                  your inquiry reference for your records.
+                  No automatic confirmation email is sent.
 
                 </p>
 
@@ -258,8 +258,8 @@ function ContactForm() {
 
                 <p className="text-muted text-sm leading-relaxed mb-8">
 
-                  Complete the form below to demonstrate
-                  submitting an inquiry. Fields marked
+                  Complete the form below to submit
+                  your inquiry. Fields marked
                   with * are required.
 
                 </p>
@@ -539,9 +539,9 @@ function ContactForm() {
 
                         <span className="text-muted text-sm leading-relaxed">
 
-                          I understand that this is a
-                          demonstration contact form
-                          and does not send real emails.
+                          I agree that Isle & Mist may store
+                          and use my contact information
+                          to review and respond to my inquiry.
 
                         </span>
 
@@ -702,10 +702,10 @@ function ContactForm() {
 
               <p className="text-muted text-sm leading-relaxed">
 
-                This demonstration validates your
-                information locally. It does not send
-                your contact details to a server or
-                permanently save your message.
+                Your contact information and message
+                are stored in our database for inquiry
+                management. Only authorized administrators
+                can access submitted inquiries.
 
               </p>
 

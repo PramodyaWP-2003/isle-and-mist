@@ -103,6 +103,10 @@ const AdminTourPackages = lazy(
   () => import("./pages/admin/AdminTourPackages")
 );
 
+const AdminInquiries = lazy(
+  () => import("./pages/admin/AdminInquiries")
+);
+
 const DatabaseTest = import.meta.env.DEV
   ? lazy(() => import("./pages/DatabaseTest"))
   : null;
@@ -270,13 +274,7 @@ function App() {
 
                 <Route
                   path="inquiries"
-                  element={
-                    <AdminPlaceholder
-                      title="Contact Inquiries"
-                      description="Manage messages submitted through the contact form."
-                      step="Step 30"
-                    />
-                  }
+                  element={<AdminInquiries />}
                 />
 
                 <Route
