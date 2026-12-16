@@ -1,6 +1,7 @@
 
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
+import DestinationImage from './DestinationImage'
 
 function ExperienceCard({ experience }) {
   return (
@@ -11,7 +12,7 @@ function ExperienceCard({ experience }) {
 
       {/* Background Image */}
 
-      <img
+      <DestinationImage
         src={experience.image}
         alt={experience.title}
         loading="lazy"

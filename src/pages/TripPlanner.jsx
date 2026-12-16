@@ -1,8 +1,21 @@
 ﻿
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import useAuth from '../hooks/useAuth'
+
+import usePlannerDestinations from
+  '../hooks/usePlannerDestinations'
+
+import {
+  useExperiences,
+} from '../hooks/useExperiences'
+
+import DataLoader from
+  '../components/ui/DataLoader'
+
+import DataError from
+  '../components/ui/DataError'
 
 import {
   ArrowLeft,
@@ -32,7 +45,9 @@ import SectionHeading from '../components/ui/SectionHeading'
 // Data
 
 import { defaultPreferences } from '../data/plannerData'
-import tourPackages from '../data/tourPackages'
+import {
+  useTourPackages,
+} from '../hooks/useTourPackages'
 
 // Utilities
 
@@ -42,11 +57,7 @@ import {
   getToday,
 } from '../utils/tripGenerator'
 
-import {
-  getSavedTrips,
-  saveTrip,
-  deleteTrip,
-} from '../utils/tripStorage'
+import useSavedTrips from '../hooks/useSavedTrips'
 
 import {
   getPlannerInitialState,
@@ -54,23 +65,189 @@ import {
 
 
 function TripPlanner() {
-  const [searchParams] = useSearchParams()
 
-  const { user } = useAuth()
+  const [searchParams] =
+    useSearchParams()
+
+  const { user } =
+    useAuth()
+
+
+  // Published destinations.
+
+  const {
+
+    destinations,
+
+    loading: destinationsLoading,
+
+    error: destinationsError,
+
+    retry: retryDestinations,
+
+  } = usePlannerDestinations()
+
+
+  // Published experiences.
+
+  const {
+
+    experiences,
+
+    loading: experiencesLoading,
+
+    error: experiencesError,
+
+    retry: retryExperiences,
+
+  } = useExperiences()
+
+  const {
+    packages: tourPackages,
+    loading: packagesLoading,
+    error: packagesError,
+    retry: retryPackages,
+  } = useTourPackages()
+
+  const {
+    trips: savedTrips,
+    loading: tripsLoading,
+    error: tripsError,
+    retry: retryTrips,
+    saveTrip,
+    deleteTrip,
+  } = useSavedTrips()
+
+
+  const loading =
+    destinationsLoading ||
+    experiencesLoading ||
+    packagesLoading ||
+    tripsLoading ||
+    (tripsLoading && savedTrips.length === 0)
+
+  const error =
+    destinationsError ||
+    experiencesError ||
+    packagesError ||
+    tripsError
+
+  function retry() {
+    retryDestinations()
+    retryExperiences()
+    retryPackages()
+    retryTrips()
+  }
+
+
+  if (loading || error) {
+
+    return (
+      <>
+
+        <TripPlannerHero />
+
+        <section className="section-padding bg-cream">
+
+          <div className="section-container">
+
+            {loading ? (
+
+              <DataLoader
+                message="Preparing your trip planner..."
+              />
+
+            ) : (
+
+              <DataError
+                message={error}
+                onRetry={retry}
+              />
+
+            )}
+
+          </div>
+
+        </section>
+
+      </>
+    )
+  }
+
+  const requestedTripId = searchParams.get('trip')
+
+  if (
+    requestedTripId &&
+    !savedTrips.some(
+      (trip) => trip.id === requestedTripId
+    )
+  ) {
+    return (
+      <section className="section-padding bg-cream">
+        <div className="section-container">
+          <DataError
+            message="This saved trip is unavailable or does not belong to your account."
+            onRetry={retryTrips}
+          />
+
+          <a
+            href="/trip-planner"
+            className="inline-block mt-6 text-primary font-medium"
+          >
+            Create a New Trip
+          </a>
+        </div>
+      </section>
+    )
+  }
+
 
   return (
+
     <TripPlannerContent
+
       key={`${user?.id || 'guest'}-${searchParams.toString()}`}
+
       initialParams={searchParams}
+
+      destinations={destinations}
+
+      experiences={experiences}
+
+      tourPackages={tourPackages}
+
+      initialSavedTrips={savedTrips}
+
+      saveTrip={saveTrip}
+
+      deleteTrip={deleteTrip}
+
     />
+
   )
 }
 
 
-function TripPlannerContent({ initialParams }) {
+function TripPlannerContent({ 
+  initialParams, 
+  destinations,
+  experiences, 
+  tourPackages,
+  initialSavedTrips,
+  saveTrip,
+  deleteTrip,
+}) 
+
+{
 
   const [initialState] = useState(() =>
-    getPlannerInitialState(initialParams)
+    getPlannerInitialState(
+      initialParams,
+      destinations,
+      experiences,
+      tourPackages,
+      initialSavedTrips
+    )
   )
 
   const [currentStep, setCurrentStep] = useState(
@@ -96,7 +273,11 @@ function TripPlannerContent({ initialParams }) {
     useState(initialState.generatedTrip)
 
   const [savedTrips, setSavedTrips] =
-    useState(getSavedTrips)
+    useState(initialSavedTrips)
+
+  const [saving, setSaving] = useState(false)
+
+  const operationLock = useRef(false)
 
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -142,64 +323,257 @@ function TripPlannerContent({ initialParams }) {
   }
 
   function handleGenerate() {
-    clearFeedback()
 
-    if (!preferences.date || preferences.date < getToday()) {
-      setError('Please select a valid travel start date.')
-      return
-    }
+  clearFeedback()
 
-    try {
+  if (
+    !preferences.date ||
+    preferences.date < getToday()
+  ) {
 
-      const trip = generateTrip({
-        selectedDestinations,
-        selectedInterests,
-        preferences,
-        packageId,
-      })
+    setError(
+      'Please select a valid travel start date.'
+    )
 
-      setGeneratedTrip({
-        ...trip,
-        ...(editingId ? { id: editingId } : {}),
-      })
-
-      setCurrentStep(4)
-      scrollToPlanner()
-
-    } catch (err) {
-      setError(err.message || 'Unable to generate your trip.')
-    }
+    return
   }
 
-  function handleSave() {
-    if (!generatedTrip) return
+  try {
 
-    clearFeedback()
+    // =========================================
+    // 01. SELECTED EXPERIENCE RECORDS
+    // =========================================
 
-    try {
+    const selectedExperienceRecords =
+      experiences.filter(
 
-      const saved = saveTrip({
-        ...generatedTrip,
-        ...(editingId ? { id: editingId } : {}),
-      })
+        (experience) =>
 
-      setEditingId(saved.id)
-      setGeneratedTrip(saved)
-      setSavedTrips(getSavedTrips())
-      setMessage('Your trip has been saved successfully!')
-
-    } catch {
-      setError(
-        'Unable to save your trip. Please check your browser storage settings.'
+          selectedInterests.includes(
+            experience.id
+          )
       )
-    }
+
+
+    // =========================================
+    // 02. BUILD DYNAMIC DESTINATION ACTIVITIES
+    // =========================================
+
+    const plannerDestinations =
+      destinations.map((destination) => {
+
+        const existingActivities =
+
+          destination.activityRecords || []
+
+
+        const relatedExperiences =
+          selectedExperienceRecords.filter(
+
+            (experience) =>
+
+              (
+                experience.details?.destinations ||
+                []
+              ).includes(destination.id)
+          )
+
+
+        const additionalActivities =
+          relatedExperiences.flatMap(
+
+            (experience) =>
+
+              (
+                experience.details?.activities ||
+                []
+              ).map((activity) => ({
+
+                name: activity,
+
+                interest: experience.id,
+
+                description: '',
+
+              }))
+          )
+
+
+        // Combine existing destination
+        // activities and experience suggestions.
+
+        const activityMap = new Map()
+
+
+        for (const activity of [
+
+          ...existingActivities,
+
+          ...additionalActivities,
+
+        ]) {
+
+          const key =
+            activity.name.trim().toLowerCase()
+
+          if (!key) continue
+
+          const existing =
+            activityMap.get(key)
+
+          if (
+
+            !existing ||
+
+            (
+              !selectedInterests.includes(
+                existing.interest
+              ) &&
+
+              selectedInterests.includes(
+                activity.interest
+              )
+            )
+
+          ) {
+
+            activityMap.set(key, activity)
+          }
+        }
+
+
+        return {
+
+          ...destination,
+
+          activityRecords: [
+
+            ...activityMap.values(),
+
+          ],
+
+        }
+      })
+
+
+    // =========================================
+    // 03. GENERATE TRIP
+    // =========================================
+
+    const trip = generateTrip({
+
+      selectedDestinations,
+
+      selectedInterests,
+
+      preferences,
+
+      packageId,
+
+      destinations: plannerDestinations,
+
+      tourPackages,
+
+    })
+
+
+    // =========================================
+    // 04. UPDATE GENERATED TRIP
+    // =========================================
+
+    setGeneratedTrip({
+
+      ...trip,
+
+      ...(editingId
+        ? { id: editingId }
+        : {}),
+
+    })
+
+
+    setCurrentStep(4)
+
+    scrollToPlanner()
+
+  } catch (err) {
+
+    setError(
+
+      err.message ||
+
+      'Unable to generate your trip.'
+    )
   }
+}
+
+  
+async function handleSave() {
+  if (!generatedTrip || operationLock.current) {
+    return
+  }
+
+  operationLock.current = true
+  setSaving(true)
+
+  clearFeedback()
+
+  try {
+    const saved = await saveTrip({
+      ...generatedTrip,
+      ...(editingId ? { id: editingId } : {}),
+    })
+
+    setEditingId(saved.id)
+    setGeneratedTrip(saved)
+
+    setSavedTrips((previous) => [
+      saved,
+      ...previous.filter(
+        (trip) => trip.id !== saved.id
+      ),
+    ])
+
+    setMessage(
+      'Your trip has been saved successfully!'
+    )
+  } catch (err) {
+    setError(
+      err.message || 'Unable to save your trip.'
+    )
+  } finally {
+    operationLock.current = false
+    setSaving(false)
+  }
+}
+
 
   function loadTrip(trip) {
-    setSelectedDestinations([...trip.selectedDestinations])
-    setSelectedInterests([...trip.selectedInterests])
+    setSelectedDestinations(
+      trip.selectedDestinations.filter(
+        (id) =>
+          destinations.some(
+            (destination) => destination.id === id
+          )
+      )
+    )
+    setSelectedInterests(
+      (trip.selectedInterests || [])
+        .filter((id) =>
+          experiences.some(
+            (experience) =>
+              experience.id === id
+          )
+        )    
+    )
     setPreferences({ ...trip.preferences })
-    setPackageId(trip.packageId || '')
+    setPackageId(
+      tourPackages.some(
+        (item) => item.id === trip.packageId
+      )
+        ? trip.packageId
+        : ''
+    )
     setEditingId(trip.id)
     setGeneratedTrip(trip)
     clearFeedback()
@@ -217,39 +591,52 @@ function TripPlannerContent({ initialParams }) {
     scrollToPlanner()
   }
 
-  function handleDelete(id) {
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this saved trip?'
-    )
+  
+async function handleDelete(id) {
+  if (operationLock.current) return
 
-    if (!confirmed) return
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this saved trip?'
+  )
 
-    clearFeedback()
+  if (!confirmed) return
 
-    try {
+  operationLock.current = true
+  setSaving(true)
 
-      const updatedTrips = deleteTrip(id)
+  clearFeedback()
 
-      setSavedTrips(updatedTrips)
+  try {
+    const updatedTrips = await deleteTrip(id)
 
-      if (editingId === id) {
-        setEditingId(null)
+    setSavedTrips(updatedTrips)
 
-        setGeneratedTrip((previous) =>
-          previous
-            ? { ...previous, id: undefined }
-            : null
-        )
-      }
+    if (editingId === id) {
+      setEditingId(null)
 
-      setMessage('Saved trip deleted successfully.')
-
-    } catch {
-      setError('Unable to delete the saved trip.')
+      setGeneratedTrip((previous) =>
+        previous
+          ? { ...previous, id: undefined }
+          : null
+      )
     }
 
-    scrollToPlanner()
+    setMessage(
+      'Saved trip deleted successfully.'
+    )
+  } catch (err) {
+    setError(
+      err.message ||
+      'Unable to delete the saved trip.'
+    )
+  } finally {
+    operationLock.current = false
+    setSaving(false)
   }
+
+  scrollToPlanner()
+}
+
 
   function handleReset() {
     setSelectedDestinations([])
@@ -348,6 +735,7 @@ function TripPlannerContent({ initialParams }) {
               {currentStep === 1 && (
 
                 <DestinationSelector
+                  destinations={destinations}
                   selected={selectedDestinations}
                   onChange={(value) => {
                     setSelectedDestinations(value)
@@ -362,6 +750,7 @@ function TripPlannerContent({ initialParams }) {
               {currentStep === 2 && (
 
                 <InterestSelector
+                  experiences={experiences}
                   selected={selectedInterests}
                   onChange={(value) => {
                     setSelectedInterests(value)
@@ -523,13 +912,16 @@ function TripPlannerContent({ initialParams }) {
                   <button
                     type="button"
                     onClick={handleSave}
+                    disabled={saving}
                     className="inline-flex items-center justify-center gap-3 bg-primary text-white rounded-full px-7 py-3 font-medium hover:bg-secondary transition-colors"
                   >
                     <Save size={18} />
 
-                    {editingId
-                      ? 'Update Saved Trip'
-                      : 'Save My Trip'}
+                    {saving
+                      ? 'Saving...'
+                      : editingId
+                        ? 'Update Saved Trip'
+                        : 'Save My Trip'}
 
                   </button>
 

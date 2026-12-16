@@ -7,6 +7,8 @@ import {
   ArrowRight,
 } from 'lucide-react'
 
+import DestinationImage from './DestinationImage'
+
 function TourPackageCard({ tour }) {
   return (
     <article className="group bg-white rounded-2xl overflow-hidden border border-primary/10 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full">
@@ -14,7 +16,7 @@ function TourPackageCard({ tour }) {
       {/* Package Image */}
 
       <div className="relative h-56 overflow-hidden">
-        <img
+        <DestinationImage
           src={tour.image}
           alt={tour.title}
           loading="lazy"

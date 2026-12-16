@@ -8,7 +8,6 @@ import {
   Camera,
 } from 'lucide-react'
 
-import destinationGallery from '../../data/destinationGallery'
 import SectionHeading from '../ui/SectionHeading'
 
 function DestinationGallery({ destination }) {
@@ -17,12 +16,23 @@ function DestinationGallery({ destination }) {
   const dialogRef = useRef(null)
 
   const images = [
-    {
-      src: destination.image,
-      alt: `${destination.name} main photograph`,
-    },
-    ...(destinationGallery[destination.id] || []),
-  ]
+    ...(destination.hasCover
+      ? [
+          {
+            src: destination.image,
+            alt: `${destination.name} main photograph`,
+          },
+        ]
+      : []),
+
+    ...(destination.gallery || []),
+  ].filter(
+    (image, index, allImages) =>
+      image.src &&
+      allImages.findIndex(
+        (item) => item.src === image.src
+      ) === index
+    )
 
   const totalImages = images.length
 

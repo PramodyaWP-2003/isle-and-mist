@@ -1,296 +1,216 @@
 ﻿
-import { useState } from 'react'
+import { useState } from "react";
 
 import {
   Link,
-  useNavigate,
   useLocation,
-} from 'react-router-dom'
+} from "react-router-dom";
 
 import {
-  Mail,
-  ArrowRight,
-  AlertCircle,
+  Mountain,
+  Eye,
+  EyeOff,
+  LogIn,
   LoaderCircle,
-  ShieldCheck,
-} from 'lucide-react'
+} from "lucide-react";
 
-import AuthLayout from '../components/auth/AuthLayout'
-
-import AuthInput from '../components/auth/AuthInput'
-
-import PasswordInput from '../components/auth/PasswordInput'
-
-import useAuth from '../hooks/useAuth'
-
-import {
-  validateLogin,
-} from '../utils/authValidation'
+import useAuth from "../hooks/useAuth";
 
 function Login() {
-  const navigate = useNavigate()
+  const { login, authError } = useAuth();
 
-  const location = useLocation()
+  const location = useLocation();
 
-  const { login } = useAuth()
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+  });
 
-  const [formData, setFormData] =
-    useState({
-      email: '',
-      password: '',
-      remember: false,
-    })
+  const [showPassword, setShowPassword] =
+    useState(false);
 
-  const [errors, setErrors] =
-    useState({})
-
-  const [submitError, setSubmitError] =
-    useState('')
-
-  const [isSubmitting, setIsSubmitting] =
-    useState(false)
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   function handleChange(event) {
-    const {
-      name,
-      value,
-      type,
-      checked,
-    } = event.target
+    const { name, value } = event.target;
 
-    setFormData((previous) => ({
+    setForm((previous) => ({
       ...previous,
-      [name]:
-        type === 'checkbox'
-          ? checked
-          : value,
-    }))
-
-    setErrors((previous) => ({
-      ...previous,
-      [name]: '',
-    }))
-
-    setSubmitError('')
+      [name]: value,
+    }));
   }
 
   async function handleSubmit(event) {
-    event.preventDefault()
+    event.preventDefault();
 
-    if (isSubmitting) return
-
-    const validationErrors =
-      validateLogin(formData)
-
-    setErrors(validationErrors)
-    setSubmitError('')
-
-    if (
-      Object.keys(validationErrors).length > 0
-    ) {
-      return
-    }
-
-    setIsSubmitting(true)
+    setError("");
 
     try {
-      await login(formData)
+      setLoading(true);
 
-      const from = location.state?.from
+      await login(form);
 
-      const destination =
-        from?.pathname === '/dashboard'
-          ? `/dashboard${from.search || ''}${from.hash || ''}`
-          : '/dashboard'
-
-      navigate(destination, {
-        replace: true,
-      })
+      // GuestRoute redirects after the
+      // authentication context is updated.
 
     } catch (error) {
-      setSubmitError(
-        error.message ||
-        'Unable to sign in. Please try again.'
-      )
-
+      setError(error.message);
     } finally {
-      setIsSubmitting(false)
+      setLoading(false);
     }
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
+
   return (
-    <AuthLayout mode="login">
+    <main className="flex min-h-screen items-center justify-center bg-cream px-4 py-12">
 
-      <div className="mb-8">
+      <div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl sm:p-10">
 
-        <p className="text-secondary uppercase tracking-widest text-xs font-semibold mb-3">
+        <Link
+          to="/"
+          className="mb-8 flex items-center justify-center gap-2 text-primary"
+        >
+          <Mountain size={32} />
 
-          Welcome to Isle & Mist
+          <span className="font-heading text-2xl font-bold">
+            Isle & Mist
+          </span>
+        </Link>
 
-        </p>
-
-        <h1 className="font-heading text-4xl md:text-5xl font-semibold text-primary mb-4">
-
+        <h1 className="text-center font-heading text-3xl text-primary">
           Welcome Back
-
         </h1>
 
-        <p className="text-muted text-sm leading-relaxed">
-
-          Sign in to continue your Sri Lankan
-          travel adventure.
-
+        <p className="mb-8 mt-3 text-center text-sm text-muted">
+          Continue your Sri Lankan adventure.
         </p>
 
-      </div>
+        {(error || authError) && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700"
+          >
+            {error || authError}
+          </div>
+        )}
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="space-y-5"
-      >
-
-        <fieldset
-          disabled={isSubmitting}
-          className="min-w-0 space-y-5"
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5"
         >
 
-          <AuthInput
-            label="Email Address"
-            name="email"
-            type="email"
-            icon={Mail}
-            value={formData.email}
-            onChange={handleChange}
-            error={errors.email}
-            placeholder="you@example.com"
-            autoComplete="email"
-            maxLength={254}
-          />
+          <label className="block">
 
-          <PasswordInput
-            value={formData.password}
-            onChange={handleChange}
-            error={errors.password}
-          />
-
-          <label className="flex items-center gap-2 cursor-pointer">
+            <span className="mb-2 block text-sm font-medium">
+              Email Address
+            </span>
 
             <input
-              type="checkbox"
-              name="remember"
-              checked={formData.remember}
+              type="email"
+              name="email"
+              value={form.email}
               onChange={handleChange}
-              className="w-4 h-4 accent-primary"
+              autoComplete="email"
+              placeholder="Enter your email"
+              required
+              className={inputClass}
             />
-
-            <span className="text-muted text-sm">
-
-              Remember me
-
-            </span>
 
           </label>
 
-        </fieldset>
+          <label className="block">
 
-        {submitError && (
+            <span className="mb-2 block text-sm font-medium">
+              Password
+            </span>
 
-          <div
-            role="alert"
-            className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl p-4 text-red-700 text-sm"
+            <div className="relative">
+
+              <input
+                type={
+                  showPassword
+                    ? "text"
+                    : "password"
+                }
+                name="password"
+                value={form.password}
+                onChange={handleChange}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                required
+                className={`${inputClass} pr-12`}
+              />
+
+              <button
+                type="button"
+                aria-label={
+                  showPassword
+                    ? "Hide password"
+                    : "Show password"
+                }
+                onClick={() =>
+                  setShowPassword(!showPassword)
+                }
+                className="absolute right-4 top-3 text-muted"
+              >
+                {showPassword
+                  ? <EyeOff size={20} />
+                  : <Eye size={20} />}
+              </button>
+
+            </div>
+
+          </label>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-4 font-medium text-white transition hover:bg-secondary disabled:opacity-60"
           >
-
-            <AlertCircle
-              size={19}
-              className="shrink-0"
-            />
-
-            {submitError}
-
-          </div>
-
-        )}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full inline-flex items-center justify-center gap-3 bg-primary text-white rounded-xl px-6 py-4 text-sm font-semibold hover:bg-secondary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-
-          {isSubmitting ? (
-
-            <>
-
+            {loading ? (
               <LoaderCircle
                 size={20}
                 className="animate-spin"
               />
+            ) : (
+              <LogIn size={20} />
+            )}
 
-              Signing In...
+            {loading
+              ? "Signing In..."
+              : "Sign In"}
+          </button>
 
-            </>
+        </form>
 
-          ) : (
+        <p className="mt-7 text-center text-sm text-muted">
 
-            <>
+          Don't have an account?{" "}
 
-              Sign In
+          <Link
+            to="/register"
+            state={location.state}
+            className="font-semibold text-primary"
+          >
+            Create Account
+          </Link>
 
-              <ArrowRight size={19} />
-
-            </>
-
-          )}
-
-        </button>
-
-      </form>
-
-      <p className="text-center text-muted text-sm mt-7">
-
-        Don't have an account?{' '}
+        </p>
 
         <Link
-          to="/register"
-          className="text-secondary font-semibold hover:text-primary"
+          to="/"
+          className="mt-5 block text-center text-sm text-muted hover:text-primary"
         >
-
-          Sign Up
-
+          Back to Home
         </Link>
-
-      </p>
-
-      <div className="flex items-start gap-3 bg-secondary/5 border border-primary/10 rounded-xl p-4 mt-8">
-
-        <ShieldCheck
-          size={22}
-          className="text-secondary shrink-0"
-        />
-
-        <div>
-
-          <p className="text-primary text-xs font-semibold mb-1">
-
-            Demonstration Authentication
-
-          </p>
-
-          <p className="text-muted text-xs leading-relaxed">
-
-            Accounts are stored in this browser.
-            Use fictional information and do not
-            enter a password you use elsewhere.
-
-          </p>
-
-        </div>
 
       </div>
 
-    </AuthLayout>
-  )
+    </main>
+  );
 }
 
-export default Login
+export default Login;

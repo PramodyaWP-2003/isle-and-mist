@@ -13,7 +13,7 @@ import {
   Lightbulb,
 } from 'lucide-react'
 
-import destinations from '../../data/destinations'
+import DestinationImage from '../ui/DestinationImage'
 
 function ExperienceDetailsModal({
   experience,
@@ -44,11 +44,8 @@ function ExperienceDetailsModal({
     }
   }, [])
 
-  const recommendedDestinations = details.destinations
-    .map((id) =>
-      destinations.find((destination) => destination.id === id)
-    )
-    .filter(Boolean)
+  const recommendedDestinations =
+    experience.recommendedDestinations || []
 
   const information = [
     {
@@ -85,7 +82,7 @@ function ExperienceDetailsModal({
           onClose()
         }
       }}
-      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-black/70"
+      className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-black/70"
     >
 
       <article>
@@ -94,7 +91,7 @@ function ExperienceDetailsModal({
 
         <div className="relative h-56 md:h-72">
 
-          <img
+          <DestinationImage
             src={experience.image}
             alt={experience.title}
             className="w-full h-full object-cover"
@@ -203,7 +200,7 @@ function ExperienceDetailsModal({
                 className="group flex items-center gap-4 border border-primary/10 rounded-xl p-3 hover:bg-cream transition-colors"
               >
 
-                <img
+                <DestinationImage
                   src={destination.image}
                   alt={destination.name}
                   loading="lazy"

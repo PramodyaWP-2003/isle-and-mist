@@ -4,115 +4,176 @@ import {
   useEffect,
   useCallback,
   useMemo,
-} from 'react'
+} from "react";
 
-import AuthContext from './AuthContext'
+import AuthContext from "./AuthContext";
+
+import { supabase } from "../lib/supabaseClient";
 
 import {
-  getCurrentUser,
+  getUserProfile,
+  mapAuthUser,
   registerAccount,
   loginAccount,
   logoutAccount,
   updateAccountProfile,
-} from '../utils/authService'
+  cacheCurrentUser,
+} from "../utils/authService";
 
 function AuthProvider({ children }) {
-  const [user, setUser] =
-    useState(getCurrentUser)
-
-  const register = useCallback(
-    async (formData) => {
-      const registeredUser =
-        await registerAccount(formData)
-
-      setUser(registeredUser)
-
-      return registeredUser
-    },
-    []
-  )
-
-  const login = useCallback(
-    async (formData) => {
-      const loggedInUser =
-        await loginAccount(formData)
-
-      setUser(loggedInUser)
-
-      return loggedInUser
-    },
-    []
-  )
-
-  const logout = useCallback(() => {
-    logoutAccount()
-
-    setUser(null)
-  }, [])
-
-  const updateProfile = useCallback(
-    (profileData) => {
-      const updatedUser =
-        updateAccountProfile(profileData)
-
-      setUser(updatedUser)
-
-      return updatedUser
-    },
-    []
-  )
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
 
   useEffect(() => {
+    let active = true;
+    let requestId = 0;
+    let timer;
 
-    function syncSession() {
-      setUser(getCurrentUser())
-    }
+    async function synchronizeUser(
+      session,
+      currentRequest
+    ) {
+      try {
+        let nextUser = null;
 
-    function handleStorage(event) {
-      if (
-        event.key === 'isle-and-mist-session' ||
-        event.key === 'isle-and-mist-users' ||
-        event.key === null
-      ) {
-        syncSession()
+        if (session?.user) {
+          const profile = await getUserProfile(
+            session.user.id
+          );
+
+          nextUser = mapAuthUser(
+            session.user,
+            profile
+          );
+        }
+
+        if (
+          active &&
+          currentRequest === requestId
+        ) {
+          cacheCurrentUser(nextUser);
+          setUser(nextUser);
+          setAuthError("");
+          setLoading(false);
+        }
+      } catch (error) {
+        if (
+          active &&
+          currentRequest === requestId
+        ) {
+          cacheCurrentUser(null);
+          setUser(null);
+          setAuthError(error.message);
+          setLoading(false);
+        }
       }
     }
 
-    window.addEventListener(
-      'storage',
-      handleStorage
-    )
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        requestId += 1;
 
-    window.addEventListener(
-      'focus',
-      syncSession
-    )
+        const currentRequest = requestId;
 
-    const interval = window.setInterval(
-      syncSession,
-      60000
-    )
+        clearTimeout(timer);
+
+        if (!session) {
+          cacheCurrentUser(null);
+          setUser(null);
+          setLoading(false);
+          setAuthError("");
+          return;
+        }
+
+        if (
+          event === "INITIAL_SESSION" ||
+          event === "SIGNED_IN"
+        ) {
+          setLoading(true);
+        }
+
+        // Run database requests outside
+        // the authentication event callback.
+
+        timer = setTimeout(() => {
+          synchronizeUser(
+            session,
+            currentRequest
+          );
+        }, 0);
+      }
+    );
 
     return () => {
-      window.removeEventListener(
-        'storage',
-        handleStorage
-      )
+      active = false;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
+  }, []);
 
-      window.removeEventListener(
-        'focus',
-        syncSession
-      )
+  const register = useCallback(
+    async (account) => {
+      return registerAccount(account);
+    },
+    []
+  );
 
-      window.clearInterval(interval)
-    }
+  const login = useCallback(
+    async (credentials) => {
+      return loginAccount(credentials);
+    },
+    []
+  );
 
-  }, [])
+  const logout = useCallback(async () => {
+    await logoutAccount();
+
+    cacheCurrentUser(null);
+    setUser(null);
+  }, []);
+
+  const updateProfile = useCallback(
+    async (updates) => {
+      if (!user) {
+        throw new Error(
+          "You must be logged in."
+        );
+      }
+
+      const profile =
+        await updateAccountProfile(
+          user.id,
+          updates
+        );
+
+      const updatedUser = {
+        ...user,
+        name: profile.full_name,
+        avatar: profile.avatar_url || "",
+        role: profile.role,
+      };
+
+      cacheCurrentUser(updatedUser);
+      setUser(updatedUser);
+
+      return updatedUser;
+    },
+    [user]
+  );
 
   const value = useMemo(
     () => ({
       user,
+      loading,
+      authError,
+
       isAuthenticated: Boolean(user),
+
+      isAdmin: user?.role === "admin",
+
       register,
       login,
       logout,
@@ -120,20 +181,20 @@ function AuthProvider({ children }) {
     }),
     [
       user,
+      loading,
+      authError,
       register,
       login,
       logout,
       updateProfile,
     ]
-  )
+  );
 
   return (
     <AuthContext.Provider value={value}>
-
       {children}
-
     </AuthContext.Provider>
-  )
+  );
 }
 
-export default AuthProvider
+export default AuthProvider;

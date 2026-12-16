@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 
 import { motion, useReducedMotion } from 'framer-motion'
+import DestinationImage from '../ui/DestinationImage'
 
 function TourExploreCard({ tour, details, index = 0 }) {
   const reduceMotion = useReducedMotion()
@@ -26,7 +27,7 @@ function TourExploreCard({ tour, details, index = 0 }) {
 
       <div className="relative h-64 overflow-hidden">
 
-        <img
+        <DestinationImage
           src={tour.image}
           alt={tour.title}
           loading="lazy"

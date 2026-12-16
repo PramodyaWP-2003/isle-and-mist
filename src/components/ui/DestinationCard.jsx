@@ -12,10 +12,15 @@ import {
 
 import useFavorites from '../../hooks/useFavorites'
 
+import DestinationImage from './DestinationImage'
+
 function DestinationCard({ destination }) {
   const {
     favorites,
     toggleFavorite,
+    loading,
+    busy,
+    error: favoritesError,
   } = useFavorites()
 
   const [error, setError] = useState('')
@@ -23,13 +28,15 @@ function DestinationCard({ destination }) {
   const isFavorite =
     favorites.includes(destination.id)
 
-  function handleFavorite() {
+  async function handleFavorite() {
     try {
-      toggleFavorite(destination.id)
+      await toggleFavorite(destination.id)
 
       setError('')
-    } catch {
-      setError('Unable to save favorite.')
+    } catch (err) {
+      setError(
+        err.message || 'Unable to save favorite.'
+      )
     }
   }
 
@@ -38,7 +45,7 @@ function DestinationCard({ destination }) {
 
       <div className="relative h-56 overflow-hidden shrink-0">
 
-        <img
+        <DestinationImage
           src={destination.image}
           alt={destination.name}
           loading="lazy"
@@ -54,6 +61,7 @@ function DestinationCard({ destination }) {
         <button
           type="button"
           onClick={handleFavorite}
+          disabled={loading || busy || Boolean(favoritesError)}
           aria-label={
             isFavorite
               ? `Remove ${destination.name} from favorites`
@@ -113,11 +121,11 @@ function DestinationCard({ destination }) {
 
         </p>
 
-        {error && (
+        {(error || favoritesError) && (
 
           <p role="alert" className="text-red-600 text-xs mb-3">
 
-            {error}
+            {error || favoritesError}
 
           </p>
 

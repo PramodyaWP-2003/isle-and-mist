@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 
 import { motion, useReducedMotion } from 'framer-motion'
+import DestinationImage from '../ui/DestinationImage'
 
 function TourPackageDetailsHero({ tour, details }) {
   const reduceMotion = useReducedMotion()
@@ -16,7 +17,7 @@ function TourPackageDetailsHero({ tour, details }) {
   return (
     <section className="relative min-h-[480px] md:min-h-[600px] flex items-center bg-primary overflow-hidden">
 
-      <img
+      <DestinationImage
         src={tour.image}
         alt={tour.title}
         className="absolute inset-0 w-full h-full object-cover"

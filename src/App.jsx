@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
+import AdminLayout from "./layouts/AdminLayout";
 
 import ScrollToTop from "./components/ScrollToTop";
 import PageSEO from "./components/PageSEO";
@@ -17,60 +18,89 @@ import AuthProvider from "./context/AuthProvider";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import GuestRoute from "./components/auth/GuestRoute";
-
-// Static page imports
+import AdminRoute from "./components/auth/AdminRoute";
 
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 
-// Lazy-loaded pages
-
-const Destinations = lazy(() =>
-  import("./pages/Destinations")
+const Destinations = lazy(
+  () => import("./pages/Destinations")
 );
 
-const DestinationDetails = lazy(() =>
-  import("./pages/DestinationDetails")
+const DestinationDetails = lazy(
+  () => import("./pages/DestinationDetails")
 );
 
-const Experiences = lazy(() =>
-  import("./pages/Experiences")
+const Experiences = lazy(
+  () => import("./pages/Experiences")
 );
 
-const TourPackages = lazy(() =>
-  import("./pages/TourPackages")
+const TourPackages = lazy(
+  () => import("./pages/TourPackages")
 );
 
-const TourPackageDetails = lazy(() =>
-  import("./pages/TourPackageDetails")
+const TourPackageDetails = lazy(
+  () => import("./pages/TourPackageDetails")
 );
 
-const TripPlanner = lazy(() =>
-  import("./pages/TripPlanner")
+const TripPlanner = lazy(
+  () => import("./pages/TripPlanner")
 );
 
-const TravelGuide = lazy(() =>
-  import("./pages/TravelGuide")
+const TravelGuide = lazy(
+  () => import("./pages/TravelGuide")
 );
 
-const About = lazy(() =>
-  import("./pages/About")
+const About = lazy(
+  () => import("./pages/About")
 );
 
-const Contact = lazy(() =>
-  import("./pages/Contact")
+const Contact = lazy(
+  () => import("./pages/Contact")
 );
 
-const Login = lazy(() =>
-  import("./pages/Login")
+const Login = lazy(
+  () => import("./pages/Login")
 );
 
-const Register = lazy(() =>
-  import("./pages/Register")
+const Register = lazy(
+  () => import("./pages/Register")
 );
 
-const Dashboard = lazy(() =>
-  import("./pages/Dashboard")
+const Dashboard = lazy(
+  () => import("./pages/Dashboard")
+);
+
+const AdminDashboard = lazy(
+  () => import("./pages/AdminDashboard")
+);
+
+const AdminDestinations = lazy(
+  () => import("./pages/admin/AdminDestinations")
+);
+
+const AdminDestinationCreate = lazy(
+  () => import("./pages/admin/AdminDestinationCreate")
+);
+
+const AdminDestinationEdit = lazy(
+  () => import("./pages/admin/AdminDestinationEdit")
+);
+
+const AdminDestinationMedia = lazy(
+  () => import("./pages/admin/AdminDestinationMedia")
+);
+
+const AdminExperiences = lazy(
+  () => import("./pages/admin/AdminExperiences")
+);
+
+const AdminTourPackages = lazy(
+  () => import("./pages/admin/AdminTourPackages")
+);
+
+const AdminInquiries = lazy(
+  () => import("./pages/admin/AdminInquiries")
 );
 
 function App() {
@@ -86,7 +116,7 @@ function App() {
 
           <Routes>
 
-            {/* Main Website Layout */}
+            {/* Public Website */}
 
             <Route element={<MainLayout />}>
 
@@ -140,7 +170,7 @@ function App() {
                 element={<Contact />}
               />
 
-              {/* Protected Dashboard */}
+              {/* Protected Traveler Dashboard */}
 
               <Route element={<ProtectedRoute />}>
 
@@ -153,7 +183,7 @@ function App() {
 
             </Route>
 
-            {/* Guest Authentication Pages */}
+            {/* Authentication */}
 
             <Route element={<GuestRoute />}>
 
@@ -169,7 +199,65 @@ function App() {
 
             </Route>
 
-            {/* 404 Error Page */}
+            {/* Administrator Routes */}
+
+            <Route element={<AdminRoute />}>
+
+              <Route
+                path="/admin"
+                element={<AdminLayout />}
+              >
+
+                <Route
+                  index
+                  element={<AdminDashboard />}
+                />
+
+                <Route
+                  path="destinations"
+                  element={<AdminDestinations />}
+                />
+
+                <Route
+                  path="destinations/new"
+                  element={<AdminDestinationCreate />}
+                />
+
+                <Route
+                  path="destinations/:id/edit"
+                  element={<AdminDestinationEdit />}
+                />
+
+                <Route
+                  path="destinations/:id/media"
+                  element={<AdminDestinationMedia />}
+                />
+
+                <Route
+                  path="experiences"
+                  element={<AdminExperiences />}
+                />
+
+                <Route
+                  path="tour-packages"
+                  element={<AdminTourPackages />}
+                />
+
+                <Route
+                  path="inquiries"
+                  element={<AdminInquiries />}
+                />
+
+                <Route
+                  path="*"
+                  element={<NotFound />}
+                />
+
+              </Route>
+
+            </Route>
+
+            {/* Page Not Found */}
 
             <Route
               path="*"

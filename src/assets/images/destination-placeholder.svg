@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1200 800">
+
+  <rect width="1200"
+        height="800"
+        fill="#12372A"/>
+
+  <circle cx="920"
+          cy="180"
+          r="85"
+          fill="#DDB892"/>
+
+  <path d="M0 650 L350 250 L700 650 Z"
+        fill="#436850"/>
+
+  <path d="M350 700 L800 300 L1200 700 Z"
+        fill="#648675"/>
+
+  <path d="M0 700 Q300 600 600 700
+           T1200 700 V800 H0 Z"
+        fill="#1C2522"/>
+
+  <text x="600"
+        y="150"
+        fill="#F8F7F2"
+        font-family="Georgia, serif"
+        font-size="54"
+        text-anchor="middle">
+    Isle &amp; Mist
+  </text>
+
+  <text x="600"
+        y="215"
+        fill="#DDB892"
+        font-family="Arial, sans-serif"
+        font-size="24"
+        text-anchor="middle">
+    Discover Sri Lanka
+  </text>
+
+</svg>

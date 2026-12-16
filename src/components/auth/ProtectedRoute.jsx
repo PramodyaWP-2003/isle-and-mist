@@ -3,28 +3,37 @@ import {
   Navigate,
   Outlet,
   useLocation,
-} from 'react-router-dom'
+} from "react-router-dom";
 
-import useAuth from '../../hooks/useAuth'
+import useAuth from "../../hooks/useAuth";
+
+import DataLoader from "../ui/DataLoader";
 
 function ProtectedRoute() {
-  const { isAuthenticated } = useAuth()
+  const {
+    isAuthenticated,
+    loading,
+  } = useAuth();
 
-  const location = useLocation()
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <DataLoader message="Checking your session..." />
+    );
+  }
 
   if (!isAuthenticated) {
     return (
       <Navigate
         to="/login"
         replace
-        state={{
-          from: location,
-        }}
+        state={{ from: location }}
       />
-    )
+    );
   }
 
-  return <Outlet />
+  return <Outlet />;
 }
 
-export default ProtectedRoute
+export default ProtectedRoute;

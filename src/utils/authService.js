@@ -1,358 +1,172 @@
 
-import {
-  validateLogin,
-  validateRegister,
-} from './authValidation'
+import { supabase } from "../lib/supabaseClient";
 
-const USERS_KEY =
-  'isle-and-mist-users'
+// Retrieve the authenticated user's profile
 
-const SESSION_KEY =
-  'isle-and-mist-session'
+export async function getUserProfile(userId) {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .single();
 
-const HASH_ITERATIONS = 600000
-
-function readUsers() {
-  const raw =
-    localStorage.getItem(USERS_KEY)
-
-  if (!raw) return []
-
-  const users = JSON.parse(raw)
-
-  if (!Array.isArray(users)) {
-    throw new Error(
-      'Demo account storage is invalid.'
-    )
+  if (error) {
+    throw new Error(error.message);
   }
 
-  return users
+  return data;
 }
 
-function writeUsers(users) {
-  localStorage.setItem(
-    USERS_KEY,
-    JSON.stringify(users)
-  )
-}
+// Convert Supabase user information
+// into our existing application format
 
-function normalizeEmail(email) {
-  return email.trim().toLowerCase()
-}
+export function mapAuthUser(authUser, profile) {
+  if (!authUser || !profile) {
+    return null;
+  }
 
-function toPublicUser(user) {
   return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    createdAt: user.createdAt,
-  }
+    id: authUser.id,
+    name: profile.full_name || "Traveler",
+    email: authUser.email || "",
+    avatar: profile.avatar_url || "",
+    role: profile.role,
+    createdAt: authUser.created_at,
+  };
 }
 
-function requireCrypto() {
-  if (
-    !globalThis.crypto?.subtle ||
-    !globalThis.crypto?.getRandomValues
-  ) {
-    throw new Error(
-      'Demo authentication requires localhost or HTTPS.'
-    )
-  }
-}
+// Register a new account
 
-function generateSalt() {
-  requireCrypto()
-
-  const bytes =
-    crypto.getRandomValues(
-      new Uint8Array(16)
-    )
-
-  return Array.from(bytes)
-    .map((byte) =>
-      byte.toString(16).padStart(2, '0')
-    )
-    .join('')
-}
-
-function hexToBytes(hex) {
-  return Uint8Array.from(
-    hex.match(/.{2}/g).map(
-      (value) => parseInt(value, 16)
-    )
-  )
-}
-
-async function hashPassword(
+export async function registerAccount({
+  name,
+  email,
   password,
-  salt,
-  iterations = HASH_ITERATIONS
-) {
-  requireCrypto()
+}) {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
 
-  const encoder = new TextEncoder()
-
-  const key =
-    await crypto.subtle.importKey(
-      'raw',
-      encoder.encode(password),
-      'PBKDF2',
-      false,
-      ['deriveBits']
-    )
-
-  const bits =
-    await crypto.subtle.deriveBits(
-      {
-        name: 'PBKDF2',
-        salt: hexToBytes(salt),
-        iterations,
-        hash: 'SHA-256',
+    options: {
+      data: {
+        full_name: name.trim(),
       },
-      key,
-      256
-    )
 
-  return Array.from(
-    new Uint8Array(bits)
-  )
-    .map((byte) =>
-      byte.toString(16).padStart(2, '0')
-    )
-    .join('')
-}
+      emailRedirectTo:
+        `${window.location.origin}/login`,
+    },
+  });
 
-export function clearAuthSession() {
-  localStorage.removeItem(SESSION_KEY)
-  sessionStorage.removeItem(SESSION_KEY)
-}
-
-function createSession(
-  user,
-  remember = false
-) {
-  clearAuthSession()
-
-  const duration = remember
-    ? 7 * 24 * 60 * 60 * 1000
-    : 24 * 60 * 60 * 1000
-
-  const session = {
-    userId: user.id,
-    createdAt: Date.now(),
-    expiresAt: Date.now() + duration,
+  if (error) {
+    throw new Error(error.message);
   }
 
-  const storage = remember
-    ? localStorage
-    : sessionStorage
-
-  storage.setItem(
-    SESSION_KEY,
-    JSON.stringify(session)
-  )
-
-  return toPublicUser(user)
+  return {
+    success: true,
+    requiresConfirmation: !data.session,
+  };
 }
+
+// Login
+
+export async function loginAccount({
+  email,
+  password,
+}) {
+  const { data, error } =
+    await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const profile = await getUserProfile(data.user.id);
+
+  return mapAuthUser(data.user, profile);
+}
+
+// Logout
+
+export async function logoutAccount() {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+// Update profile
+
+export async function updateAccountProfile(
+  userId,
+  updates
+) {
+  const allowedUpdates = {};
+
+  if (typeof updates.name === "string") {
+    const name = updates.name.trim();
+
+    if (!name || name.length > 80) {
+      throw new Error(
+        "Please enter a valid name."
+      );
+    }
+
+    allowedUpdates.full_name = name;
+  }
+
+  if (typeof updates.avatar === "string") {
+    allowedUpdates.avatar_url = updates.avatar;
+  }
+
+  if (Object.keys(allowedUpdates).length === 0) {
+    return getUserProfile(userId);
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(allowedUpdates)
+    .eq("id", userId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+// Temporary compatibility helper for
+// existing LocalStorage trip and favorite utilities
 
 export function getCurrentUser() {
   try {
-    const raw =
-      sessionStorage.getItem(SESSION_KEY) ||
-      localStorage.getItem(SESSION_KEY)
+    const value = sessionStorage.getItem(
+      "isle-and-mist-current-user"
+    );
 
-    if (!raw) return null
-
-    const session = JSON.parse(raw)
-
-    if (
-      !session.userId ||
-      !Number.isFinite(session.expiresAt) ||
-      session.expiresAt <= Date.now()
-    ) {
-      clearAuthSession()
-
-      return null
-    }
-
-    const user = readUsers().find(
-      (item) => item.id === session.userId
-    )
-
-    if (!user) {
-      clearAuthSession()
-
-      return null
-    }
-
-    return toPublicUser(user)
-
+    return value ? JSON.parse(value) : null;
   } catch {
-    return null
+    return null;
   }
 }
 
-export async function registerAccount(formData) {
-  const errors =
-    validateRegister(formData)
-
-  if (Object.keys(errors).length > 0) {
-    throw new Error(
-      'Please correct the registration information.'
-    )
+export function cacheCurrentUser(user) {
+  if (user) {
+    sessionStorage.setItem(
+      "isle-and-mist-current-user",
+      JSON.stringify(user)
+    );
+  } else {
+    sessionStorage.removeItem(
+      "isle-and-mist-current-user"
+    );
   }
-
-  const email =
-    normalizeEmail(formData.email)
-
-  const users = readUsers()
-
-  if (
-    users.some(
-      (user) => user.email === email
-    )
-  ) {
-    throw new Error(
-      'An account with this email already exists.'
-    )
-  }
-
-  const salt = generateSalt()
-
-  const passwordHash =
-    await hashPassword(
-      formData.password,
-      salt
-    )
-
-  // Read again after the asynchronous hashing.
-
-  const latestUsers = readUsers()
-
-  if (
-    latestUsers.some(
-      (user) => user.email === email
-    )
-  ) {
-    throw new Error(
-      'An account with this email already exists.'
-    )
-  }
-
-  const newUser = {
-    id: crypto.randomUUID(),
-    name: formData.name.trim(),
-    email,
-    salt,
-    passwordHash,
-    iterations: HASH_ITERATIONS,
-    createdAt: new Date().toISOString(),
-  }
-
-  writeUsers([
-    ...latestUsers,
-    newUser,
-  ])
-
-  // Automatically sign in after registration.
-
-  return createSession(newUser, false)
 }
 
-export async function loginAccount(
-  formData
-) {
-  const errors =
-    validateLogin(formData)
-
-  if (Object.keys(errors).length > 0) {
-    throw new Error(
-      'Please enter valid login information.'
-    )
-  }
-
-  const email =
-    normalizeEmail(formData.email)
-
-  const user = readUsers().find(
-    (item) => item.email === email
-  )
-
-  if (!user) {
-    throw new Error(
-      'Invalid email address or password.'
-    )
-  }
-
-  const passwordHash =
-    await hashPassword(
-      formData.password,
-      user.salt,
-      user.iterations
-    )
-
-  if (
-    passwordHash !== user.passwordHash
-  ) {
-    throw new Error(
-      'Invalid email address or password.'
-    )
-  }
-
-  return createSession(
-    user,
-    formData.remember === true
-  )
-}
-
-export function logoutAccount() {
-  clearAuthSession()
-}
-
-
-export function updateAccountProfile(profileData) {
-  const currentUser = getCurrentUser()
-
-  if (!currentUser) {
-    throw new Error(
-      'Please sign in to update your profile.'
-    )
-  }
-
-  const name = String(
-    profileData.name || ''
-  ).trim()
-
-  if (name.length < 2 || name.length > 80) {
-    throw new Error(
-      'Name must contain 2 to 80 characters.'
-    )
-  }
-
-  const users = readUsers()
-
-  const account = users.find(
-    (user) => user.id === currentUser.id
-  )
-
-  if (!account) {
-    throw new Error('Account not found.')
-  }
-
-  const updatedUser = {
-    ...account,
-    name,
-    updatedAt: new Date().toISOString(),
-  }
-
-  const updatedUsers = users.map(
-    (user) =>
-      user.id === currentUser.id
-        ? updatedUser
-        : user
-  )
-
-  writeUsers(updatedUsers)
-
-  return toPublicUser(updatedUser)
+export function clearAuthSession() {
+  cacheCurrentUser(null);
 }

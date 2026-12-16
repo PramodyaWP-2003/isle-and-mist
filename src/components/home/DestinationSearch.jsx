@@ -1,194 +1,222 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   MapPin,
   Compass,
   CalendarDays,
   Search,
-} from 'lucide-react'
+} from "lucide-react";
 
-import SectionHeading from '../ui/SectionHeading'
+import SectionHeading from "../ui/SectionHeading";
 
-const destinations = [
-  'Ella',
-  'Sigiriya',
-  'Mirissa',
-  'Kandy',
-  'Galle',
-  'Nuwara Eliya',
-  'Yala',
-]
+import {
+  useDestinations,
+} from "../../hooks/useDestinations";
+
+import { getToday } from "../../utils/tripGenerator";
 
 const experiences = [
-  'Adventure',
-  'Beach',
-  'Culture',
-  'Wildlife',
-  'Nature',
-]
+  "Adventure",
+  "Beach",
+  "Culture",
+  "Wildlife",
+  "Nature",
+  "Food",
+];
 
 function DestinationSearch() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
-  const [destination, setDestination] = useState('')
-  const [experience, setExperience] = useState('')
-  const [travelDate, setTravelDate] = useState('')
+  const {
+    destinations,
+    loading,
+    error,
+    retry,
+  } = useDestinations();
 
-  const now = new Date()
-
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0'),
-  ].join('-')
+  const [destination, setDestination] = useState("");
+  const [experience, setExperience] = useState("");
+  const [travelDate, setTravelDate] = useState("");
 
   function handleSearch(event) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const params = new URLSearchParams()
+    const params = new URLSearchParams();
 
     if (destination) {
-      params.set('destination', destination)
+      params.set("destination", destination);
     }
 
     if (experience) {
-      params.set('experience', experience)
+      params.set("experience", experience);
     }
 
     if (travelDate) {
-      params.set('date', travelDate)
+      params.set("date", travelDate);
     }
 
-    const query = params.toString()
+    const query = params.toString();
 
     navigate(
-      query ? `/destinations?${query}` : '/destinations'
-    )
+      query
+        ? `/destinations?${query}`
+        : "/destinations"
+    );
   }
 
+  const fieldClass =
+    "w-full bg-cream border border-primary/10 rounded-xl px-4 py-3 text-sm text-primary outline-none focus:border-secondary";
+
   return (
-    <section
-      id="discover"
-      className="section-padding scroll-mt-20 bg-cream"
-    >
+    <section className="section-padding bg-cream">
 
       <div className="section-container">
 
         <SectionHeading
-          subtitle="Your Next Adventure"
-          title="Find Your Perfect Escape"
-          description="Every great journey begins with a destination. Find the perfect Sri Lankan experience for you."
+          subtitle="Start Your Journey"
+          title="Find Your Perfect Adventure"
+          description="Discover destinations and experiences that match your travel dreams."
         />
 
         <form
           onSubmit={handleSearch}
-          className="bg-white rounded-3xl shadow-lg border border-primary/10 p-6 lg:p-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-end"
+          className="bg-white rounded-3xl shadow-lg border border-primary/10 p-6 md:p-8"
         >
 
-          {/* Destination */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-end">
 
-          <div>
-            <label
-              htmlFor="destination"
-              className="flex items-center gap-2 text-primary font-semibold text-sm mb-3"
-            >
-              <MapPin size={20} />
-              Destination
-            </label>
+            <div>
 
-            <select
-              id="destination"
-              value={destination}
-              onChange={(event) =>
-                setDestination(event.target.value)
-              }
-              className="w-full min-w-0 bg-cream border border-primary/10 rounded-xl px-4 py-4 text-sm text-dark"
-            >
-              <option value="">All destinations</option>
+              <label
+                htmlFor="home-destination"
+                className="flex items-center gap-2 text-primary text-sm font-medium mb-3"
+              >
+                <MapPin size={18} />
+                Destination
+              </label>
 
-              {destinations.map((item) => (
-                <option
-                  key={item}
-                  value={item.toLowerCase()}
-                >
-                  {item}
+              <select
+                id="home-destination"
+                value={destination}
+                disabled={loading || Boolean(error)}
+                onChange={(event) =>
+                  setDestination(event.target.value)
+                }
+                className={fieldClass}
+              >
+
+                <option value="">
+                  {loading
+                    ? "Loading destinations..."
+                    : "All destinations"}
                 </option>
-              ))}
-            </select>
-          </div>
 
-          {/* Experience */}
+                {destinations.map((item) => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {item.name}
+                  </option>
+                ))}
 
-          <div>
-            <label
-              htmlFor="experience"
-              className="flex items-center gap-2 text-primary font-semibold text-sm mb-3"
-            >
-              <Compass size={20} />
-              Experience
-            </label>
+              </select>
 
-            <select
-              id="experience"
-              value={experience}
-              onChange={(event) =>
-                setExperience(event.target.value)
-              }
-              className="w-full min-w-0 bg-cream border border-primary/10 rounded-xl px-4 py-4 text-sm text-dark"
-            >
-              <option value="">All experiences</option>
+            </div>
 
-              {experiences.map((item) => (
-                <option
-                  key={item}
-                  value={item.toLowerCase()}
-                >
-                  {item}
+            <div>
+
+              <label
+                htmlFor="home-experience"
+                className="flex items-center gap-2 text-primary text-sm font-medium mb-3"
+              >
+                <Compass size={18} />
+                Experience
+              </label>
+
+              <select
+                id="home-experience"
+                value={experience}
+                onChange={(event) =>
+                  setExperience(event.target.value)
+                }
+                className={fieldClass}
+              >
+
+                <option value="">
+                  All experiences
                 </option>
-              ))}
-            </select>
-          </div>
 
-          {/* Travel Date */}
+                {experiences.map((item) => (
+                  <option
+                    key={item}
+                    value={item.toLowerCase()}
+                  >
+                    {item}
+                  </option>
+                ))}
 
-          <div>
-            <label
-              htmlFor="travelDate"
-              className="flex items-center gap-2 text-primary font-semibold text-sm mb-3"
+              </select>
+
+            </div>
+
+            <div>
+
+              <label
+                htmlFor="home-date"
+                className="flex items-center gap-2 text-primary text-sm font-medium mb-3"
+              >
+                <CalendarDays size={18} />
+                Travel Date
+              </label>
+
+              <input
+                id="home-date"
+                type="date"
+                min={getToday()}
+                value={travelDate}
+                onChange={(event) =>
+                  setTravelDate(event.target.value)
+                }
+                className={fieldClass}
+              />
+
+            </div>
+
+            <button
+              type="submit"
+              className="flex items-center justify-center gap-3 bg-primary text-white rounded-xl px-6 py-3.5 text-sm font-medium hover:bg-secondary transition-colors"
             >
-              <CalendarDays size={20} />
-              Travel Date
-            </label>
+              <Search size={20} />
+              Explore Now
+            </button>
 
-            <input
-              id="travelDate"
-              type="date"
-              min={today}
-              value={travelDate}
-              onChange={(event) =>
-                setTravelDate(event.target.value)
-              }
-              className="w-full min-w-0 bg-cream border border-primary/10 rounded-xl px-4 py-4 text-sm text-dark"
-            />
           </div>
 
-          {/* Search Button */}
+          {error && (
+            <div
+              role="alert"
+              className="mt-4 text-sm text-red-700"
+            >
+              Unable to load destination choices.
 
-          <button
-            type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-primary text-white rounded-xl px-5 py-4 text-sm font-semibold hover:bg-secondary transition-colors duration-300"
-          >
-            <Search size={20} />
-            Explore Sri Lanka
-          </button>
+              <button
+                type="button"
+                onClick={retry}
+                className="ml-2 underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
         </form>
 
       </div>
 
     </section>
-  )
+  );
 }
 
-export default DestinationSearch
+export default DestinationSearch;

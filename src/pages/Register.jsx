@@ -1,352 +1,326 @@
 ﻿
-import { useState } from 'react'
+import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
-  Link,
-  useNavigate,
-} from 'react-router-dom'
-
-import {
-  User,
-  Mail,
-  ArrowRight,
-  AlertCircle,
+  Mountain,
+  Eye,
+  EyeOff,
+  UserPlus,
+  MailCheck,
   LoaderCircle,
-  ShieldCheck,
-} from 'lucide-react'
+} from "lucide-react";
 
-import AuthLayout from '../components/auth/AuthLayout'
-
-import AuthInput from '../components/auth/AuthInput'
-
-import PasswordInput from '../components/auth/PasswordInput'
-
-import PasswordStrength from '../components/auth/PasswordStrength'
-
-import useAuth from '../hooks/useAuth'
-
-import {
-  validateRegister,
-} from '../utils/authValidation'
+import useAuth from "../hooks/useAuth";
 
 function Register() {
-  const navigate = useNavigate()
+  const { register } = useAuth();
 
-  const { register } = useAuth()
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
 
-  const [formData, setFormData] =
-    useState({
-      name: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-      consent: false,
-    })
+  const [showPassword, setShowPassword] =
+    useState(false);
 
-  const [errors, setErrors] =
-    useState({})
-
-  const [submitError, setSubmitError] =
-    useState('')
-
-  const [isSubmitting, setIsSubmitting] =
-    useState(false)
+  const [accepted, setAccepted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
   function handleChange(event) {
-    const {
-      name,
-      value,
-      type,
-      checked,
-    } = event.target
+    const { name, value } = event.target;
 
-    setFormData((previous) => ({
+    setForm((previous) => ({
       ...previous,
-      [name]:
-        type === 'checkbox'
-          ? checked
-          : value,
-    }))
-
-    setErrors((previous) => ({
-      ...previous,
-      [name]: '',
-      ...(name === 'password'
-        ? { confirmPassword: '' }
-        : {}),
-    }))
-
-    setSubmitError('')
+      [name]: value,
+    }));
   }
 
   async function handleSubmit(event) {
-    event.preventDefault()
+    event.preventDefault();
 
-    if (isSubmitting) return
+    setError("");
 
-    const validationErrors =
-      validateRegister(formData)
-
-    setErrors(validationErrors)
-    setSubmitError('')
-
-    if (
-      Object.keys(validationErrors).length > 0
-    ) {
-      return
+    if (!form.name.trim()) {
+      setError("Please enter your full name.");
+      return;
     }
 
-    setIsSubmitting(true)
+    if (form.password.length < 8) {
+      setError(
+        "Password must contain at least 8 characters."
+      );
+      return;
+    }
+
+    if (
+      form.password !== form.confirmPassword
+    ) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (!accepted) {
+      setError(
+        "Please confirm your agreement."
+      );
+      return;
+    }
 
     try {
-      await register(formData)
+      setLoading(true);
 
-      navigate('/dashboard', {
-        replace: true,
-      })
+      await register({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+      });
 
+      setSuccess(true);
+
+      setForm((previous) => ({
+        ...previous,
+        password: "",
+        confirmPassword: "",
+      }));
     } catch (error) {
-      setSubmitError(
-        error.message ||
-        'Unable to create account.'
-      )
-
+      setError(error.message);
     } finally {
-      setIsSubmitting(false)
+      setLoading(false);
     }
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
+
   return (
-    <AuthLayout mode="register">
+    <main className="flex min-h-screen items-center justify-center bg-cream px-4 py-12">
 
-      <div className="mb-8">
-
-        <p className="text-secondary uppercase tracking-widest text-xs font-semibold mb-3">
-
-          Join Isle & Mist
-
-        </p>
-
-        <h1 className="font-heading text-4xl md:text-5xl font-semibold text-primary mb-4">
-
-          Create Account
-
-        </h1>
-
-        <p className="text-muted text-sm leading-relaxed">
-
-          Begin your journey and discover
-          Sri Lanka your way.
-
-        </p>
-
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="space-y-5"
-      >
-
-        <fieldset
-          disabled={isSubmitting}
-          className="min-w-0 space-y-5"
-        >
-
-          <AuthInput
-            label="Full Name"
-            name="name"
-            icon={User}
-            value={formData.name}
-            onChange={handleChange}
-            error={errors.name}
-            placeholder="Your full name"
-            autoComplete="name"
-            maxLength={80}
-          />
-
-          <AuthInput
-            label="Email Address"
-            name="email"
-            type="email"
-            icon={Mail}
-            value={formData.email}
-            onChange={handleChange}
-            error={errors.email}
-            placeholder="you@example.com"
-            autoComplete="email"
-            maxLength={254}
-          />
-
-          <PasswordInput
-            label="Password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            error={errors.password}
-            placeholder="Create a demo password"
-            autoComplete="new-password"
-          />
-
-          <PasswordStrength
-            password={formData.password}
-          />
-
-          <PasswordInput
-            label="Confirm Password"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            error={errors.confirmPassword}
-            placeholder="Confirm your password"
-            autoComplete="new-password"
-          />
-
-          <div>
-
-            <label className="flex items-start gap-3 cursor-pointer">
-
-              <input
-                type="checkbox"
-                name="consent"
-                checked={formData.consent}
-                onChange={handleChange}
-                required
-                aria-invalid={
-                  Boolean(errors.consent)
-                }
-                aria-describedby={
-                  errors.consent
-                    ? 'consent-error'
-                    : undefined
-                }
-                className="w-4 h-4 mt-0.5 accent-primary shrink-0"
-              />
-
-              <span className="text-muted text-sm leading-relaxed">
-
-                I understand that this is a
-                demonstration account stored locally
-                in my browser.
-
-              </span>
-
-            </label>
-
-            {errors.consent && (
-
-              <p
-                id="consent-error"
-                className="text-red-600 text-xs mt-2"
-              >
-
-                {errors.consent}
-
-              </p>
-
-            )}
-
-          </div>
-
-        </fieldset>
-
-        {submitError && (
-
-          <div
-            role="alert"
-            className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl p-4 text-red-700 text-sm"
-          >
-
-            <AlertCircle
-              size={19}
-              className="shrink-0"
-            />
-
-            {submitError}
-
-          </div>
-
-        )}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full inline-flex items-center justify-center gap-3 bg-primary text-white rounded-xl px-6 py-4 text-sm font-semibold hover:bg-secondary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-
-          {isSubmitting ? (
-
-            <>
-
-              <LoaderCircle
-                size={20}
-                className="animate-spin"
-              />
-
-              Creating Account...
-
-            </>
-
-          ) : (
-
-            <>
-
-              Create Account
-
-              <ArrowRight size={19} />
-
-            </>
-
-          )}
-
-        </button>
-
-      </form>
-
-      <p className="text-center text-muted text-sm mt-7">
-
-        Already have an account?{' '}
+      <div className="w-full max-w-lg rounded-3xl bg-white p-7 shadow-xl sm:p-10">
 
         <Link
-          to="/login"
-          className="text-secondary font-semibold hover:text-primary"
+          to="/"
+          className="mb-8 flex items-center justify-center gap-2 text-primary"
         >
+          <Mountain size={32} />
 
-          Sign In
-
+          <span className="font-heading text-2xl font-bold">
+            Isle & Mist
+          </span>
         </Link>
 
-      </p>
+        {success ? (
+          <div className="py-8 text-center">
 
-      <div className="flex items-start gap-3 bg-secondary/5 border border-primary/10 rounded-xl p-4 mt-8">
+            <MailCheck
+              size={64}
+              className="mx-auto mb-5 text-primary"
+            />
 
-        <ShieldCheck
-          size={22}
-          className="text-secondary shrink-0"
-        />
+            <h1 className="font-heading text-3xl text-primary">
+              Registration submitted
+            </h1>
 
-        <div>
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              If email confirmation is required,
+              check your inbox and confirm your
+              email address before signing in.
+            </p>
 
-          <p className="text-primary text-xs font-semibold mb-1">
+            <p className="mt-3 break-all font-medium text-primary">
+              {form.email}
+            </p>
 
-            Demo Account Notice
+            <Link
+              to="/login"
+              className="mt-8 block rounded-xl bg-primary px-5 py-3 text-white"
+            >
+              Continue to Login
+            </Link>
 
-          </p>
+          </div>
+        ) : (
+          <>
 
-          <p className="text-muted text-xs leading-relaxed">
+            <h1 className="text-center font-heading text-3xl text-primary">
+              Create Your Account
+            </h1>
 
-            This university project uses browser-based
-            demonstration authentication. Please use
-            fictional account information.
+            <p className="mb-8 mt-3 text-center text-sm text-muted">
+              Begin your Sri Lankan adventure.
+            </p>
 
-          </p>
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700"
+              >
+                {error}
+              </div>
+            )}
 
-        </div>
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-5"
+            >
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium">
+                  Full Name
+                </span>
+
+                <input
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  autoComplete="name"
+                  placeholder="Enter your full name"
+                  maxLength={80}
+                  required
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium">
+                  Email Address
+                </span>
+
+                <input
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  autoComplete="email"
+                  placeholder="Enter your email"
+                  required
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium">
+                  Password
+                </span>
+
+                <div className="relative">
+
+                  <input
+                    type={
+                      showPassword
+                        ? "text"
+                        : "password"
+                    }
+                    name="password"
+                    value={form.password}
+                    onChange={handleChange}
+                    autoComplete="new-password"
+                    placeholder="Minimum 8 characters"
+                    minLength={8}
+                    required
+                    className={`${inputClass} pr-12`}
+                  />
+
+                  <button
+                    type="button"
+                    aria-label={
+                      showPassword
+                        ? "Hide password"
+                        : "Show password"
+                    }
+                    onClick={() =>
+                      setShowPassword(!showPassword)
+                    }
+                    className="absolute right-4 top-3 text-muted"
+                  >
+                    {showPassword
+                      ? <EyeOff size={20} />
+                      : <Eye size={20} />}
+                  </button>
+
+                </div>
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium">
+                  Confirm Password
+                </span>
+
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  value={form.confirmPassword}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  placeholder="Confirm your password"
+                  required
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="flex items-start gap-3 text-sm text-muted">
+
+                <input
+                  type="checkbox"
+                  checked={accepted}
+                  onChange={(event) =>
+                    setAccepted(event.target.checked)
+                  }
+                  required
+                  className="mt-1 accent-primary"
+                />
+
+                I agree to create an Isle & Mist
+                account using the information
+                provided.
+
+              </label>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-4 font-medium text-white transition hover:bg-secondary disabled:opacity-60"
+              >
+                {loading ? (
+                  <LoaderCircle
+                    size={20}
+                    className="animate-spin"
+                  />
+                ) : (
+                  <UserPlus size={20} />
+                )}
+
+                {loading
+                  ? "Creating Account..."
+                  : "Create Account"}
+              </button>
+
+            </form>
+
+            <p className="mt-7 text-center text-sm text-muted">
+
+              Already have an account?{" "}
+
+              <Link
+                to="/login"
+                className="font-semibold text-primary"
+              >
+                Sign In
+              </Link>
+
+            </p>
+
+          </>
+        )}
 
       </div>
 
-    </AuthLayout>
-  )
+    </main>
+  );
 }
 
-export default Register
+export default Register;

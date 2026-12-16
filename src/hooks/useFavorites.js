@@ -1,65 +1,68 @@
 
-import {
-  useSyncExternalStore,
-  useCallback,
-} from 'react'
+import { useRef, useState } from "react";
 
-import useAuth from './useAuth'
+import useAuth from "./useAuth";
+import useUserData from "./useUserData";
 
 import {
-  getFavorites,
-  toggleFavorite,
-} from '../utils/dashboardStorage'
+  getUserFavorites,
+  toggleUserFavorite,
+} from "../services/userDataService";
 
-function subscribe(callback) {
-  window.addEventListener(
-    'isle-and-mist-data-change',
-    callback
-  )
+const pendingFavorites = new Set();
 
-  window.addEventListener(
-    'storage',
-    callback
-  )
+export default function useFavorites() {
+  const { user } = useAuth();
 
-  return () => {
-    window.removeEventListener(
-      'isle-and-mist-data-change',
-      callback
-    )
+  const userId = user?.id;
+  const accountId = userId || "guest";
 
-    window.removeEventListener(
-      'storage',
-      callback
-    )
+  const operationLock = useRef(false);
+
+  const [busy, setBusy] = useState(false);
+
+  const {
+    data,
+    loading,
+    error,
+    retry,
+  } = useUserData(userId, getUserFavorites);
+
+  async function toggleFavorite(id) {
+    const key = `${accountId}:${id}`;
+
+    if (
+      operationLock.current ||
+      pendingFavorites.has(key)
+    ) {
+      return;
+    }
+
+    operationLock.current = true;
+    pendingFavorites.add(key);
+    setBusy(true);
+
+    try {
+      const favorites =
+        await toggleUserFavorite(userId, id);
+
+      retry();
+
+      return favorites;
+    } finally {
+      operationLock.current = false;
+      pendingFavorites.delete(key);
+      setBusy(false);
+    }
   }
-}
-
-function getSnapshot() {
-  return JSON.stringify(getFavorites())
-}
-
-function useFavorites() {
-  const { user } = useAuth()
-
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot
-  )
-
-  const favorites = JSON.parse(snapshot)
-
-  const accountId = user?.id || 'guest'
-
-  const toggle = useCallback((id) => {
-    return toggleFavorite(id)
-  }, [])
 
   return {
-    favorites,
-    toggleFavorite: toggle,
+    favorites: data,
+    toggleFavorite,
     accountId,
-  }
+    loading,
+    busy,
+    error,
+    retry,
+  };
 }
-
-export default useFavorites

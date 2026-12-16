@@ -10,14 +10,20 @@ import {
 import { motion, useReducedMotion } from 'framer-motion'
 
 import SectionHeading from '../ui/SectionHeading'
-import destinationTips from '../../data/destinationTips'
 
 function DestinationTravelTips({ destination }) {
   const reduceMotion = useReducedMotion()
 
-  const tips = destinationTips[destination.id]
+  const tips = destination.tips
 
-  if (!tips) return null
+  if (
+    !tips ||
+    !Object.values(tips).some(
+      (items) => items.length > 0
+    )
+  ) {
+  return null
+  }
 
   const tipGroups = [
     {
@@ -55,68 +61,70 @@ function DestinationTravelTips({ destination }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-10">
 
-          {tipGroups.map((group, index) => {
-            const Icon = group.icon
+          {tipGroups
+            .filter((group) => group.items.length > 0)
+            .map((group, index) => {
+              const Icon = group.icon
 
-            return (
-              <motion.article
-                key={group.title}
-                initial={
-                  reduceMotion
-                    ? false
-                    : { opacity: 0, y: 20 }
-                }
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.5,
-                  delay: reduceMotion ? 0 : index * 0.1,
-                }}
-                className="bg-white rounded-2xl border border-primary/10 p-6 hover:shadow-lg transition-shadow"
-              >
+              return (
+                <motion.article
+                  key={group.title}
+                  initial={
+                    reduceMotion
+                      ? false
+                      : { opacity: 0, y: 20 }
+                  }
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.5,
+                    delay: reduceMotion ? 0 : index * 0.1,
+                  }}
+                  className="bg-white rounded-2xl border border-primary/10 p-6 hover:shadow-lg transition-shadow"
+                >
 
-                <div className="w-14 h-14 bg-secondary/10 rounded-xl flex items-center justify-center mb-5">
+                  <div className="w-14 h-14 bg-secondary/10 rounded-xl flex items-center justify-center mb-5">
 
-                  <Icon
-                    size={28}
-                    className="text-secondary"
-                  />
+                    <Icon
+                      size={28}
+                      className="text-secondary"
+                    />
 
-                </div>
+                  </div>
 
-                <h3 className="font-heading text-2xl font-semibold text-primary mb-5">
+                  <h3 className="font-heading text-2xl font-semibold text-primary mb-5">
 
-                  {group.title}
+                    {group.title}
 
-                </h3>
+                  </h3>
 
-                <ul className="space-y-4">
+                  <ul className="space-y-4">
 
-                  {group.items.map((item) => (
+                    {group.items.map((item) => (
 
-                    <li
-                      key={item}
-                      className="flex items-start gap-3"
-                    >
+                      <li
+                        key={item}
+                        className="flex items-start gap-3"
+                      >
 
-                      <CheckCircle
-                        size={17}
-                        className="text-secondary shrink-0 mt-1"
-                      />
+                        <CheckCircle
+                          size={17}
+                          className="text-secondary shrink-0 mt-1"
+                        />
 
-                      <span className="text-muted text-sm leading-relaxed">
-                        {item}
-                      </span>
+                        <span className="text-muted text-sm leading-relaxed">
+                          {item}
+                        </span>
 
-                    </li>
+                      </li>
 
-                  ))}
+                    ))}
 
-                </ul>
+                  </ul>
 
-              </motion.article>
-            )
-          })}
+                </motion.article>
+              )
+            })}
 
         </div>
 
