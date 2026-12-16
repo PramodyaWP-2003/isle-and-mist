@@ -3,7 +3,7 @@ import {
 } from "../data/plannerData";
 
 import { getToday } from "./tripGenerator";
-import { getTripById } from "./tripStorage";
+
 
 function normalize(value) {
   return String(value || "")
@@ -16,12 +16,15 @@ export function getPlannerInitialState(
   params,
   destinations = [],
   experiences = [],
-  tourPackages = []
+  tourPackages = [],
+  savedTrips = []
 ) {
   const savedTripId = params.get("trip");
 
   const savedTrip = savedTripId
-    ? getTripById(savedTripId)
+    ? savedTrips.find(
+      (trip) => trip.id === savedTripId
+     )
     : null;
 
   const availableIds = new Set(

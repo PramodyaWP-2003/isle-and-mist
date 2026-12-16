@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 
@@ -5,15 +6,11 @@ import DestinationCard from "../ui/DestinationCard";
 import DataLoader from "../ui/DataLoader";
 import DataError from "../ui/DataError";
 
-import useFavorites from "../../hooks/useFavorites";
-
 import {
   useDestinations,
 } from "../../hooks/useDestinations";
 
-function DashboardFavorites() {
-  const { favorites } = useFavorites();
-
+function DashboardFavorites({ favorites = [] }) {
   const {
     destinations,
     loading,
@@ -32,9 +29,7 @@ function DashboardFavorites() {
 
   return (
     <section>
-
       <div className="mb-8">
-
         <h2 className="font-heading text-3xl text-primary font-semibold">
           My Favorite Destinations
         </h2>
@@ -43,26 +38,19 @@ function DashboardFavorites() {
           Keep your favorite Sri Lankan destinations
           together in one place.
         </p>
-
       </div>
 
       {loading ? (
-
         <DataLoader
           message="Loading your favorites..."
         />
-
       ) : error ? (
-
         <DataError
           message={error}
           onRetry={retry}
         />
-
       ) : (
-
         <>
-
           {unavailableCount > 0 && (
             <p className="bg-amber-50 text-amber-800 rounded-xl p-4 mb-5 text-sm">
               {unavailableCount} saved destination(s)
@@ -71,9 +59,7 @@ function DashboardFavorites() {
           )}
 
           {favoriteDestinations.length ? (
-
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-
               {favoriteDestinations.map(
                 (destination) => (
                   <DestinationCard
@@ -82,13 +68,9 @@ function DashboardFavorites() {
                   />
                 )
               )}
-
             </div>
-
           ) : (
-
             <div className="bg-white border border-primary/10 rounded-2xl text-center py-14 px-6">
-
               <Heart
                 size={44}
                 className="mx-auto text-secondary mb-5"
@@ -109,15 +91,10 @@ function DashboardFavorites() {
               >
                 Explore Destinations
               </Link>
-
             </div>
-
           )}
-
         </>
-
       )}
-
     </section>
   );
 }

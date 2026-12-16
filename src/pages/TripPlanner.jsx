@@ -1,5 +1,5 @@
 ﻿
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import useAuth from '../hooks/useAuth'
@@ -57,11 +57,7 @@ import {
   getToday,
 } from '../utils/tripGenerator'
 
-import {
-  getSavedTrips,
-  saveTrip,
-  deleteTrip,
-} from '../utils/tripStorage'
+import useSavedTrips from '../hooks/useSavedTrips'
 
 import {
   getPlannerInitialState,
@@ -113,21 +109,34 @@ function TripPlanner() {
     retry: retryPackages,
   } = useTourPackages()
 
+  const {
+    trips: savedTrips,
+    loading: tripsLoading,
+    error: tripsError,
+    retry: retryTrips,
+    saveTrip,
+    deleteTrip,
+  } = useSavedTrips()
+
 
   const loading =
     destinationsLoading ||
     experiencesLoading ||
-    packagesLoading
+    packagesLoading ||
+    tripsLoading ||
+    (tripsLoading && savedTrips.length === 0)
 
   const error =
     destinationsError ||
     experiencesError ||
-    packagesError
+    packagesError ||
+    tripsError
 
   function retry() {
     retryDestinations()
     retryExperiences()
     retryPackages()
+    retryTrips()
   }
 
 
@@ -165,6 +174,33 @@ function TripPlanner() {
     )
   }
 
+  const requestedTripId = searchParams.get('trip')
+
+  if (
+    requestedTripId &&
+    !savedTrips.some(
+      (trip) => trip.id === requestedTripId
+    )
+  ) {
+    return (
+      <section className="section-padding bg-cream">
+        <div className="section-container">
+          <DataError
+            message="This saved trip is unavailable or does not belong to your account."
+            onRetry={retryTrips}
+          />
+
+          <a
+            href="/trip-planner"
+            className="inline-block mt-6 text-primary font-medium"
+          >
+            Create a New Trip
+          </a>
+        </div>
+      </section>
+    )
+  }
+
 
   return (
 
@@ -180,6 +216,12 @@ function TripPlanner() {
 
       tourPackages={tourPackages}
 
+      initialSavedTrips={savedTrips}
+
+      saveTrip={saveTrip}
+
+      deleteTrip={deleteTrip}
+
     />
 
   )
@@ -191,6 +233,9 @@ function TripPlannerContent({
   destinations,
   experiences, 
   tourPackages,
+  initialSavedTrips,
+  saveTrip,
+  deleteTrip,
 }) 
 
 {
@@ -200,7 +245,8 @@ function TripPlannerContent({
       initialParams,
       destinations,
       experiences,
-      tourPackages
+      tourPackages,
+      initialSavedTrips
     )
   )
 
@@ -227,7 +273,11 @@ function TripPlannerContent({
     useState(initialState.generatedTrip)
 
   const [savedTrips, setSavedTrips] =
-    useState(getSavedTrips)
+    useState(initialSavedTrips)
+
+  const [saving, setSaving] = useState(false)
+
+  const operationLock = useRef(false)
 
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -457,29 +507,46 @@ function TripPlannerContent({
   }
 }
 
-  function handleSave() {
-    if (!generatedTrip) return
-
-    clearFeedback()
-
-    try {
-
-      const saved = saveTrip({
-        ...generatedTrip,
-        ...(editingId ? { id: editingId } : {}),
-      })
-
-      setEditingId(saved.id)
-      setGeneratedTrip(saved)
-      setSavedTrips(getSavedTrips())
-      setMessage('Your trip has been saved successfully!')
-
-    } catch {
-      setError(
-        'Unable to save your trip. Please check your browser storage settings.'
-      )
-    }
+  
+async function handleSave() {
+  if (!generatedTrip || operationLock.current) {
+    return
   }
+
+  operationLock.current = true
+  setSaving(true)
+
+  clearFeedback()
+
+  try {
+    const saved = await saveTrip({
+      ...generatedTrip,
+      ...(editingId ? { id: editingId } : {}),
+    })
+
+    setEditingId(saved.id)
+    setGeneratedTrip(saved)
+
+    setSavedTrips((previous) => [
+      saved,
+      ...previous.filter(
+        (trip) => trip.id !== saved.id
+      ),
+    ])
+
+    setMessage(
+      'Your trip has been saved successfully!'
+    )
+  } catch (err) {
+    setError(
+      err.message || 'Unable to save your trip.'
+    )
+  } finally {
+    operationLock.current = false
+    setSaving(false)
+  }
+}
+
 
   function loadTrip(trip) {
     setSelectedDestinations(
@@ -524,39 +591,52 @@ function TripPlannerContent({
     scrollToPlanner()
   }
 
-  function handleDelete(id) {
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this saved trip?'
-    )
+  
+async function handleDelete(id) {
+  if (operationLock.current) return
 
-    if (!confirmed) return
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this saved trip?'
+  )
 
-    clearFeedback()
+  if (!confirmed) return
 
-    try {
+  operationLock.current = true
+  setSaving(true)
 
-      const updatedTrips = deleteTrip(id)
+  clearFeedback()
 
-      setSavedTrips(updatedTrips)
+  try {
+    const updatedTrips = await deleteTrip(id)
 
-      if (editingId === id) {
-        setEditingId(null)
+    setSavedTrips(updatedTrips)
 
-        setGeneratedTrip((previous) =>
-          previous
-            ? { ...previous, id: undefined }
-            : null
-        )
-      }
+    if (editingId === id) {
+      setEditingId(null)
 
-      setMessage('Saved trip deleted successfully.')
-
-    } catch {
-      setError('Unable to delete the saved trip.')
+      setGeneratedTrip((previous) =>
+        previous
+          ? { ...previous, id: undefined }
+          : null
+      )
     }
 
-    scrollToPlanner()
+    setMessage(
+      'Saved trip deleted successfully.'
+    )
+  } catch (err) {
+    setError(
+      err.message ||
+      'Unable to delete the saved trip.'
+    )
+  } finally {
+    operationLock.current = false
+    setSaving(false)
   }
+
+  scrollToPlanner()
+}
+
 
   function handleReset() {
     setSelectedDestinations([])
@@ -832,13 +912,16 @@ function TripPlannerContent({
                   <button
                     type="button"
                     onClick={handleSave}
+                    disabled={saving}
                     className="inline-flex items-center justify-center gap-3 bg-primary text-white rounded-full px-7 py-3 font-medium hover:bg-secondary transition-colors"
                   >
                     <Save size={18} />
 
-                    {editingId
-                      ? 'Update Saved Trip'
-                      : 'Save My Trip'}
+                    {saving
+                      ? 'Saving...'
+                      : editingId
+                        ? 'Update Saved Trip'
+                        : 'Save My Trip'}
 
                   </button>
 

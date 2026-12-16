@@ -61,3 +61,37 @@ Tour package cover images are stored in the `tour-package-images` Supabase Stora
 ### Integrated Technologies
 
 React, Vite, Tailwind CSS, Framer Motion, React Router, Supabase Authentication, PostgreSQL and Supabase Storage.
+
+
+## User Dashboard and Personal Travel Management
+
+### Saved Trips
+
+- Generate personalized travel itineraries.
+- Save, view, edit and delete travel plans.
+- Store authenticated user trips in Supabase.
+- Access saved trips across different devices.
+- Support guest trips using browser LocalStorage.
+
+### Favorite Destinations
+
+- Add and remove favorite destinations.
+- Store authenticated user favorites in Supabase.
+- Display favorite destinations in the user dashboard.
+- Support guest favorites using LocalStorage.
+
+### User Dashboard
+
+- Personal travel statistics.
+- Saved trip management.
+- Favorite destination management.
+- User profile management.
+- Recent travel activity.
+
+### Data Security
+
+- Supabase Authentication.
+- PostgreSQL Row Level Security (RLS).
+- User-specific database access.
+- Protected dashboard routes.
+- Account-specific data separation.
