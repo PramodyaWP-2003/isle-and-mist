@@ -36,6 +36,35 @@ database management, UI/UX design and web security.
 
 ---
 
+
+## 🚀 Project Status
+
+![Status](https://img.shields.io/badge/Status-Completed-success)
+![Version](https://img.shields.io/badge/Version-1.0.0-blue)
+![Deployment](https://img.shields.io/badge/Deployment-Live-success)
+
+**Version:** 1.0.0
+
+**Status:** Completed – Academic Project Release
+
+**Live Website:** https://isle-and-mist.vercel.app/
+
+### Development Progress
+
+- [x] Phase 01 – Frontend Development
+- [x] Phase 02 – Backend Development
+- [x] Database Integration
+- [x] Authentication and Authorization
+- [x] Administrator Panel
+- [x] Traveler Dashboard
+- [x] Security Hardening
+- [x] Application Testing
+- [x] Production Deployment
+
+The complete application is deployed on Vercel
+and powered by Supabase backend services.
+
+
 ## 🌐 Live Website
 
 **Website:** https://isle-and-mist.vercel.app/
@@ -43,9 +72,14 @@ database management, UI/UX design and web security.
 **GitHub Repository:**
 https://github.com/PramodyaWP-2003/isle-and-mist
 
-The backend-integrated version is developed in the
-`phase-02-backend` branch until final production
-deployment.
+The complete full-stack application is available
+in the `main` branch and deployed on Vercel.
+
+The application integrates React, Supabase
+Authentication, PostgreSQL and Supabase Storage.
+
+Live Website:
+https://isle-and-mist.vercel.app/
 
 ---
 
@@ -1215,3 +1249,4 @@ Designed and Developed by W. Pasindu Pramodya
 Made with React, Supabase and a passion for technology.
 
 </div>
+
