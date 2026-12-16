@@ -74,16 +74,37 @@ export async function submitInquiry(formData) {
     .from("contact_inquiries")
     .insert(values);
 
-  if (error) {
+  
+    if (error) {
+    if (
+        error.message?.includes(
+        "CONTACT_DUPLICATE"
+        )
+    ) {
+        throw new Error(
+        "You have already submitted this message recently."
+        );
+    }
+
+    if (
+        error.message?.includes(
+        "CONTACT_RATE_LIMIT"
+        )
+    ) {
+        throw new Error(
+        "You have submitted too many inquiries. Please try again later."
+        );
+    }
+
     console.error(
-      "Inquiry submission failed:",
-      error.code
+        "Inquiry submission failed:",
+        error.code
     );
 
     throw new Error(
-      "Unable to submit your inquiry. Please try again."
+        "Unable to submit your inquiry. Please try again."
     );
-  }
+    }
 
   return {
     success: true,

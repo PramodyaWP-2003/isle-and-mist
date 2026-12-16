@@ -75,10 +75,6 @@ const AdminDashboard = lazy(
   () => import("./pages/AdminDashboard")
 );
 
-const AdminPlaceholder = lazy(
-  () => import("./pages/admin/AdminPlaceholder")
-);
-
 const AdminDestinations = lazy(
   () => import("./pages/admin/AdminDestinations")
 );
@@ -107,14 +103,9 @@ const AdminInquiries = lazy(
   () => import("./pages/admin/AdminInquiries")
 );
 
-const DatabaseTest = import.meta.env.DEV
-  ? lazy(() => import("./pages/DatabaseTest"))
-  : null;
-
 function App() {
   return (
     <BrowserRouter>
-
       <AuthProvider>
 
         <ScrollToTop />
@@ -179,6 +170,8 @@ function App() {
                 element={<Contact />}
               />
 
+              {/* Protected Traveler Dashboard */}
+
               <Route element={<ProtectedRoute />}>
 
                 <Route
@@ -190,7 +183,7 @@ function App() {
 
             </Route>
 
-            {/* Guest Routes */}
+            {/* Authentication */}
 
             <Route element={<GuestRoute />}>
 
@@ -251,41 +244,8 @@ function App() {
                 />
 
                 <Route
-                  path="users"
-                  element={
-                    <AdminPlaceholder
-                      title="Traveler Management"
-                      description="Manage registered traveler accounts."
-                      step="Step 29"
-                    />
-                  }
-                />
-
-                <Route
-                  path="trips"
-                  element={
-                    <AdminPlaceholder
-                      title="Saved Trip Management"
-                      description="Manage traveler itineraries and saved trips."
-                      step="Step 29"
-                    />
-                  }
-                />
-
-                <Route
                   path="inquiries"
                   element={<AdminInquiries />}
-                />
-
-                <Route
-                  path="settings"
-                  element={
-                    <AdminPlaceholder
-                      title="Platform Settings"
-                      description="Review administration and platform security settings."
-                      step="Step 31"
-                    />
-                  }
                 />
 
                 <Route
@@ -297,15 +257,7 @@ function App() {
 
             </Route>
 
-            {/* Development Database Test */}
-
-            {import.meta.env.DEV &&
-              DatabaseTest && (
-                <Route
-                  path="/database-test"
-                  element={<DatabaseTest />}
-                />
-              )}
+            {/* Page Not Found */}
 
             <Route
               path="*"
@@ -317,7 +269,6 @@ function App() {
         </Suspense>
 
       </AuthProvider>
-
     </BrowserRouter>
   );
 }

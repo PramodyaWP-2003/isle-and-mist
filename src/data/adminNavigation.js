@@ -4,10 +4,7 @@ import {
   MapPin,
   Compass,
   Briefcase,
-  Users,
-  CalendarDays,
   Mail,
-  Settings,
 } from "lucide-react";
 
 export const adminNavigation = [
@@ -33,23 +30,8 @@ export const adminNavigation = [
     icon: Briefcase,
   },
   {
-    label: "Travelers",
-    path: "/admin/users",
-    icon: Users,
-  },
-  {
-    label: "Saved Trips",
-    path: "/admin/trips",
-    icon: CalendarDays,
-  },
-  {
     label: "Inquiries",
     path: "/admin/inquiries",
     icon: Mail,
-  },
-  {
-    label: "Settings",
-    path: "/admin/settings",
-    icon: Settings,
   },
 ];
